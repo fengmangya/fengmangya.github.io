@@ -1,0 +1,76 @@
+.brand img[src$="/cumcm.png"] {object-fit:cover;object-position:left center;width:auto;aspect-ratio:1}
+body:has(dialog[open]) {overflow:hidden}
+dialog {color:inherit;width:clamp(525px,43.3vw,825px);height:100dvh;max-width:100%;max-height:100dvh;border:0;border-left:1px solid #484848;padding:0;background:#0b0b0c;margin:0 0 0 auto;overflow:hidden;--pad:clamp(30px,2.9vw,58px);--h:clamp(44px,min(5.8dvh,3.65vw),65px);--fs:clamp(16px,min(2.2dvh,1.49vw),24px);--icon:1.32em}
+dialog[open] {animation:slide .34s cubic-bezier(.2,.8,.27,1) both}
+dialog::backdrop {background:#0007}
+@keyframes slide {from {transform:translateX(100%)} to {transform:none}}
+.drawer {display:flex;flex-direction:column;padding:0 var(--pad);height:100%;font-size:var(--fs)}
+.drawer header,.drawer footer {display:flex;align-items:center;flex:none;gap:1em;padding:clamp(19px,3.5dvh,45px) 0}
+.drawer header {justify-content:space-between;border-bottom:1px solid #494949}
+.drawer h2 {font-size:clamp(30px,min(4.7dvh,2.95vw),54px);line-height:1.2;outline:none;letter-spacing:.01em}
+.drawer .close {font-size:1.5em;margin-right:-.2em}
+.drawer .close svg {width:1.1em;height:1.1em}
+.drawerBody {display:flex;flex:1 1 auto;flex-direction:column;overflow-y:auto;gap:clamp(14px,2.45dvh,33px);padding:clamp(20px,3dvh,40px) var(--pad);margin:0 calc(-1 * var(--pad));overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#454545 transparent}
+.drawerBody>* {flex-shrink:0}
+.segmented {display:flex;border-radius:5px;border:1px solid #777;height:var(--h);overflow:hidden}
+.segmented button {flex:1;font-weight:550;color:#c2c2c2}
+.segmented button[aria-pressed=true] {color:#101010;background:white}
+.segmented button:focus-visible {outline-color:#888;outline-offset:-4px}
+.drawer label:not(.fileBtn) {display:flex;flex-direction:column;gap:.48em;font-weight:550;font-size:.93em;min-width:0}
+.drawer input:not([type=checkbox],[type=file]),.drawer textarea {display:block;border:1px solid #777;width:100%;min-width:0;background:transparent;color:#f7f7f7;border-radius:5px;padding:0 .8em;height:var(--h);font-weight:400;font-size:1.07em}
+.drawer textarea {padding:.62em .8em;line-height:1.5;min-height:clamp(96px,12dvh,150px);resize:vertical}
+.drawer input:focus,.drawer textarea:focus {outline:none;border-color:white!important}
+.drawer .dateResult {display:grid;grid-template-columns:1.07fr 1fr;gap:1em}
+.drawer label.check {flex-direction:row;align-items:center;margin-top:-.6em;font-size:.77em;color:#c5c5c5;align-self:flex-end;cursor:pointer}
+.check input {accent-color:white;cursor:pointer;width:1.05em;height:1.05em}
+.inputWrap {position:relative}
+.inputWrap svg {position:absolute;top:50%;left:.9em;transform:translateY(-50%)}
+.drawer .inputWrap input[type=url] {padding-left:3em;font-family:var(--mono);font-size:1em}
+.iconField {display:flex;align-items:center;gap:.9em}
+.iconLabel {margin-right:auto;display:flex;flex-direction:column;gap:.18em;line-height:1.4}
+.iconLabel b {font-size:.89em;font-weight:550}
+.iconLabel small {color:#aaa;font-size:.77em}
+.iconField .brand {height:2.45em;width:2.45em}
+.fileBtn {cursor:pointer;gap:.45em;position:relative;font-size:.85em;color:#ddd;padding:8px 0}
+.fileBtn:focus-within {outline:1px solid white}
+.fileBtn input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.drawer footer {border-top:1px solid #444}
+.btn {min-height:var(--h);padding:.45em;flex:1;font-weight:600;border:1px solid #777;border-radius:5px;gap:.56em}
+.btn:hover:not(.solid) {background:#222}
+.btn.solid {border-color:transparent;flex-grow:1.14}
+.summary {margin-top:1.25em}
+.summary .brand {width:4em;height:4em;margin-bottom:1.3em}
+.summaryMeta {font-size:.85em;color:#b7b7b7;margin-bottom:.55em}
+.summary h3 {font-size:1.65em;font-weight:650;line-height:1.4}
+.summary .tag {font-size:.86em;display:inline-block;margin-top:.8em}
+.summary section {margin:1.8em 0}
+.summary h4 {color:#aaa;font-size:.86em;margin-bottom:.56em;font-weight:500}
+.summary section p {white-space:pre-wrap;line-height:1.8}
+.summary .urlActions {gap:.6em}
+.summary .url {font-size:.9em}
+.summary .iconBtn {font-size:1em;width:2em;height:2em}
+.note,.feedback {line-height:1.6;color:#c7c7c7;font-size:.87em}
+.feedback {padding:.55em;background:#252525;color:#fff;margin-bottom:.75em}
+@media (min-width:601px) {
+  .drawerBody {gap:clamp(13px,1.95dvh,30px);padding-block:clamp(16px,2.05dvh,30px)}
+  .drawer header,.drawer footer {padding-block:clamp(18px,3.1dvh,42px)}
+  .drawer label.check {margin-top:-.48em}
+  .drawer textarea {min-height:clamp(80px,10dvh,132px)}
+}
+@media(max-width:600px) {
+  dialog {--pad:5vw;border:none;--h:45px;--fs:16px}
+  .drawer h2 {font-size:27px}
+  .drawer header,.drawer footer {padding:20px 0}
+  .drawer footer {padding-bottom:max(20px,env(safe-area-inset-bottom));gap:12px}
+  .drawer .dateResult {gap:12px}
+  .drawerBody {gap:20px}
+  .drawer input[type=date] {padding:0 .4em}
+  .drawer textarea {height:108px}
+  .drawer .iconBtn {width:35px;height:35px}
+  .drawer label:not(.fileBtn) {font-size:15px}
+}
+@media(max-width:360px) {
+  .drawer .dateResult {grid-template-columns:1fr}
+  .iconField {gap:.45em}
+  .btn {font-size:14px}
+}
