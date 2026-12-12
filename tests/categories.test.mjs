@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {category, fieldsFor, ongoing, routeOf, routes, visibleTag} from '../src/categories.js'
 
-test('four destinations and colors stay distinct, including the legacy event category',()=>{
+test('the four mountain routes use the category labels and distinct colors',()=>{
   assert.deepEqual(routes.map(r=>r.label),['论文','竞赛/活动','项目','PR'])
-  assert.equal(new Set(routes.map(r=>r.peak)).size,4)
+  assert.equal(new Set(routes.map(r=>r.id)).size,4)
   assert.equal(new Set(routes.map(r=>r.color)).size,4)
   assert.equal(category('event'),'contest')
   assert.equal(routeOf('event'),routeOf('contest'))

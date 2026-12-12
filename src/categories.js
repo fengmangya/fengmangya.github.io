@@ -1,8 +1,8 @@
 export const routes = [
-  {id:'paper', label:'论文', color:'#81c7ff', peak:'发表', name:'论文标题', link:'论文链接', work:'研究内容与贡献', statuses:['撰写中','已投稿','审稿中','已录用','已发表']},
-  {id:'contest', label:'竞赛/活动', color:'#ff966b', peak:'完赛', name:'竞赛或活动名称', link:'官网链接', work:'项目与分工', statuses:['已报名','备赛中','参赛中','进行中']},
-  {id:'project', label:'项目', color:'#65e6ba', peak:'上线', name:'项目名称', link:'项目链接', work:'项目介绍与分工', statuses:['开发中','测试中','已上线','维护中']},
-  {id:'pr', label:'PR', color:'#c2a0ff', peak:'合并', name:'PR 标题', link:'PR 链接', work:'改动与贡献', statuses:['草拟中','已提交','评审中','已合并']},
+  {id:'paper', label:'论文', color:'#81c7ff', name:'论文标题', link:'论文链接', work:'研究内容与贡献', statuses:['撰写中','已投稿','审稿中','已录用','已发表']},
+  {id:'contest', label:'竞赛/活动', color:'#ff966b', name:'竞赛或活动名称', link:'官网链接', work:'项目与分工', statuses:['已报名','备赛中','参赛中','进行中']},
+  {id:'project', label:'项目', color:'#65e6ba', name:'项目名称', link:'项目链接', work:'项目介绍与分工', statuses:['开发中','测试中','已上线','维护中']},
+  {id:'pr', label:'PR', color:'#c2a0ff', name:'PR 标题', link:'PR 链接', work:'改动与贡献', statuses:['草拟中','已提交','评审中','已合并']},
 ]
 export const category = kind => kind==='event' ? 'contest' : kind
 export const routeOf = kind => routes.find(route=>route.id===category(kind)) || routes[1]

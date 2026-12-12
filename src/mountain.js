@@ -383,17 +383,19 @@ export function createTerrain(ctx, width, height) {
     ctx.font = '600 '+Math.round(17*scale)+'px "Microsoft YaHei", sans-serif'
     for (const {route,points,alpha,highlighted} of trails) {
       const {x,y} = points.at(-1)
-      const {id,color,peak} = route
+      const {id,color,label} = route
+      const halfWidth = ctx.measureText(label).width/2
       const radius = (highlighted ? 11 : 8.5)*scale
       const side = compact && (narrow ? id==='contest' : id==='paper')
       const up = narrow && !(id==='project' && width<375)
-      const labelX = side ? x+40*scale : up ? x : Math.min(width-29*scale,x+51*scale)
+      const labelX = side ? x+23*scale+halfWidth : up ? x : Math.min(width-12*scale-halfWidth,x+34*scale+halfWidth)
+      const leaderEnd = labelX-halfWidth-4*scale
       const labelY = side ? y : Math.max(15*scale,y-(narrow ? 29 : 31)*scale)
       const labelAlpha = Math.max(alpha,.68*reveal)
       const leader = side ?
-        [{x:x+radius,y},{x:labelX-21*scale,y}] : up ?
+        [{x:x+radius,y},{x:leaderEnd,y}] : up ?
         [{x,y:y-radius},{x,y:labelY+12*scale}] :
-        [{x:x+radius*.7,y:y-radius*.7},{x:x+24*scale,y:labelY},{x:labelX-21*scale,y:labelY}]
+        [{x:x+radius*.7,y:y-radius*.7},{x:x+24*scale,y:labelY},{x:leaderEnd,y:labelY}]
       strokePath(ctx,leader,color,scale,labelAlpha)
       halo(ctx,x,y,32*scale,color,alpha*(.46+.09*sin(time*1.8+y*.03)))
       ctx.globalAlpha = alpha
@@ -403,8 +405,8 @@ export function createTerrain(ctx, width, height) {
       ctx.strokeStyle = ctx.fillStyle = color
       circle(ctx,x,y,radius,false)
       circle(ctx,x,y,4.5*scale,true)
-      caption(ctx,peak,labelX,labelY,color,labelAlpha)
-      nodes.push({x,y,id,type:'peak'},{x:labelX,y:labelY,id,type:'peak',halfWidth:17*scale})
+      caption(ctx,label,labelX,labelY,color,labelAlpha)
+      nodes.push({x,y,id,type:'peak'},{x:labelX,y:labelY,id,type:'peak',halfWidth})
     }
 
     if (activePin) {
