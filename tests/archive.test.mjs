@@ -81,6 +81,31 @@ test("legacy projects and new categories retain optional status and end dates", 
   assert.deepEqual(state.drafts, drafts);
 });
 
+test("manual community icons survive saving records and independent drafts with or without links", async t => {
+  const { get, post } = await fixture(t);
+  const pr = { ...item, kind: "pr", url: "https://github.com/vllm-project/vllm-ascend/pull/42" };
+  const uploaded = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const published = [
+    { ...pr, icon: "brand:ascend" },
+    { ...item, id: "offline", url: "", icon: "brand:sglang" },
+    { ...item, id: "custom", icon: uploaded },
+  ];
+  const drafts = [
+    { ...pr, icon: "brand:vllm" },
+    { ...item, id: "offline", url: "", icon: "brand:ascend" },
+  ];
+  assert.equal((await post({ ...await get(), published, drafts })).status, 200);
+  const state = await get();
+  assert.deepEqual(state.published, published);
+  assert.deepEqual(state.drafts, drafts);
+  for (const icon of ["brand:unknown", "brand:../ascend", "./brands/ascend.png"]) {
+    for (const group of ["published", "drafts"]) {
+      assert.equal((await post({ ...state, [group]: [{ ...pr, icon }] })).status, 400);
+    }
+  }
+  assert.deepEqual(await get(), state);
+});
+
 test("rejects foreign reads and unauthorised writes", async t => {
   const { endpoint, get, post } = await fixture(t);
   const state = await get();

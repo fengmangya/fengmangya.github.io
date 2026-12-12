@@ -34,6 +34,25 @@ test('new types retain free text status and independent dates during review',()=
   assert.equal(plan.review.length,4)
 })
 
+test('icon-only overrides, linkless presets and restoring automatic matching survive review',()=>{
+  const pr={...a,kind:'pr',url:'https://github.com/vllm-project/vllm-ascend/pull/42',icon:'brand:vllm'}
+  const manual={...pr,icon:'brand:ascend'}
+  const offline={...b,icon:'brand:sglang'}
+  const plan=planChanges([pr],[{before:pr,after:manual},{before:null,after:offline}])
+  assert.deepEqual(plan.published,[manual,offline])
+  assert.deepEqual(plan.review.map(change=>change.action),['修改','新增'])
+  const automatic={...manual,icon:''}
+  assert.deepEqual(planChanges([manual],[{before:manual,after:automatic}]).published,[automatic])
+})
+
+test('unknown presets and file paths are invalid on either side of an icon change',()=>{
+  for(const icon of ['brand:unknown','brand:../ascend','./brands/ascend.png']){
+    const record={...a,icon}
+    assert.throws(()=>planChanges([],[{before:null,after:record}]),/格式/)
+    assert.throws(()=>planChanges([record],[{before:record,after:null}]),/格式/)
+  }
+})
+
 test('empty optional fields match older records but actual changes conflict',()=>{
   const empty={...a,status:'',endDate:''}
   assert.deepEqual(planChanges([a],[{before:a,after:empty}]).review,[])

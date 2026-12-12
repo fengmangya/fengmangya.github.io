@@ -4,6 +4,7 @@ import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { validRecordFields } from "../src/changes.js";
+import { presetFor } from "../src/brands.js";
 
 const exec = promisify(execFile);
 const publishedPath = "docs/records.json";
@@ -15,7 +16,7 @@ const encode = data => JSON.stringify(data, null, 2) + "\n";
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 
 function validIcon(icon) {
-  if (icon === "") return true;
+  if (icon === "" || presetFor(icon)) return true;
   if (typeof icon !== "string" || icon.length > 274000) return false;
   const match = /^data:image\/(png|jpeg|webp);base64,([a-zA-Z0-9+/]+=*)$/.exec(icon);
   if (!match) return false;

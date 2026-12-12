@@ -1,27 +1,15 @@
 import { useEffect, useState } from 'react'
-import { GlobeHemisphereEast, Image, ArrowCounterClockwise } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, CaretDown, Check, GitPullRequest, GlobeHemisphereEast, Image } from '@phosphor-icons/react'
 import { owner, readIcon, webUrl } from './archive'
+import { brands, isCodeHost, matchBrand, selectedBrand } from './brands'
 
-const marks = {
-  'hiascend.com': 'ascend.png',
-  'mcm.edu.cn': 'cumcm.png',
-  'summer.ospp.ac.cn': 'ospp.svg',
-  'summer-ospp.ac.cn': 'ospp.svg',
-}
-
-function brandSource(record) {
-  if (record.icon) return record.icon
-  const host = webUrl(record.url)?.hostname
-  if (!host) return ''
-  const known = Object.keys(marks).find(key => host === key || host.endsWith('.'+key))
-  return known ? './brands/'+marks[known] : ''
-}
-
-// The owner workbench also checks the icon declarations in the site's HTML.
+// Link a repository to its community. A hosting platform's own favicon
+// doesn't identify a project, so don't fetch it for unmatched repositories.
 export function useOfficialIcon(record) {
   const [found,setFound] = useState({})
-  const address = webUrl(record.url.trim())
-  const url = !brandSource(record) && address ? address.origin + address.pathname : ''
+  const address = webUrl(record.url)
+  const url = owner && address && !record.icon && !isCodeHost(address) && !matchBrand(address)
+    ? address.origin + address.pathname : ''
   useEffect(()=>{
     if(!url) return
     const controller = new AbortController()
@@ -44,20 +32,22 @@ export function useOfficialIcon(record) {
 
 export function Brand({record,report}) {
   const [failed,setFailed]=useState('')
-  const official=brandSource(record)
   const address=webUrl(record.url)
-  const favicon= !owner && address?.protocol==='https:' && !address.port && /\.[a-z]{2,}$/.test(address.hostname)
+  const selected=selectedBrand(record.icon,address)
+  const favicon= !owner && !isCodeHost(address) && address?.protocol==='https:' && !address.port && /\.[a-z]{2,}$/.test(address.hostname)
     ? address.origin+'/favicon.ico' : ''
-  const source = official || favicon
+  const source = selected ? './brands/'+selected.file : record.icon?.startsWith('data:image/') ? record.icon : favicon
+  const Placeholder = record.kind==='pr' ? GitPullRequest : GlobeHemisphereEast
   return <span className="brand">
     {source && source!==failed ?
-      <img src={source} alt="" referrerPolicy="no-referrer" onLoad={()=>report?.(record.url,true)} onError={()=>{setFailed(source);report?.(record.url,false)}}/> :
-      <GlobeHemisphereEast weight="light" aria-label="暂无官网图标"/>}
+      <img src={source} alt={selected?.name || ''} referrerPolicy="no-referrer" onLoad={()=>report?.(record.url,true)} onError={()=>{setFailed(source);report?.(record.url,false)}}/> :
+      <Placeholder weight="light" aria-label="暂无社区图标"/>}
   </span>
 }
 
 export function IconField({record, official, update, notify, loading, setLoading}) {
   const [match,setMatch]=useState({})
+  const [expanded,setExpanded]=useState(false)
   async function choose(event) {
     const file = event.target.files[0]
     if (!file) return
@@ -67,21 +57,41 @@ export function IconField({record, official, update, notify, loading, setLoading
     catch(error) { notify(error.message) }
     finally { setLoading(false) }
   }
-  const preview = {...record,icon:official.icon}
-  let status = brandSource(preview) ? '已匹配官网图标' : '根据官网链接自动匹配'
-  if(!owner && !brandSource(preview) && record.url) {
-    status=match.url===record.url && match.ok?'已匹配官网图标':'可上传该项目的官方图标'
-  }
+
+  const address=webUrl(record.url)
+  const selected=selectedBrand(record.icon,address)
+  const options=expanded ? brands : brands.slice(0,3)
+  const preview={...record,icon:official.icon}
+  let status='根据链接自动匹配，也可直接选择'
   if (loading || official.fetching) status='正在读取图标…'
-  else if (record.icon) status='已保存原彩图标'
-  else if (official.failed) status='未找到图标，可手动上传'
+  else if (selected) status=(record.icon?'已选择 ':'自动匹配 · ')+selected.name
+  else if (record.icon) status='已使用自定义图标'
+  else if (isCodeHost(address)) status='未识别到社区，请选择或上传图标'
+  else if (official.failed || (match.url===record.url && !match.ok)) status='未找到图标，可选择或上传'
+  else if (official.icon || (match.url===record.url && match.ok)) status='已匹配官网图标'
+  const showPreview=selected ? !options.includes(selected) : Boolean(official.icon || (!owner && address && !isCodeHost(address)))
   return <div className="iconField">
-    <Brand record={preview} report={(url,ok)=>setMatch({url,ok})}/>
-    <div className="iconLabel"><b>官方图标</b><small aria-live="polite">{status}</small></div>
-    <label className="fileBtn">
-      <Image size={19}/>{record.icon?'替换':'上传'}
-      <input type="file" aria-label="上传官方图标" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon" onChange={choose}/>
-    </label>
-    {record.icon && <button type="button" className="iconBtn" aria-label="恢复官网图标" title="恢复官网图标" onClick={()=>update({icon:''})}><ArrowCounterClockwise/></button>}
+    <div className="iconHeader">
+      <b>社区图标</b>
+      <button type="button" aria-expanded={expanded} aria-controls="communityChoices" onClick={()=>setExpanded(!expanded)}>
+        {expanded?'收起':'更多图标'}<CaretDown/>
+      </button>
+      <label className="fileBtn">
+        <Image/>上传
+        <input type="file" aria-label="上传官方图标" disabled={loading} accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon" onChange={choose}/>
+      </label>
+    </div>
+    <div className="iconChoices" id="communityChoices" role="group" aria-label="选择社区图标">
+      {options.map(brand=><button key={brand.key} type="button" aria-pressed={selected===brand} disabled={loading} onClick={()=>update({icon:brand.key})}>
+        <span className="brand"><img src={'./brands/'+brand.file} alt=""/></span>
+        {brand.name}
+        {selected===brand && <Check weight="bold" aria-hidden="true"/>}
+      </button>)}
+    </div>
+    <div className="iconStatus">
+      {showPreview && <Brand record={preview} report={(url,ok)=>setMatch({url,ok})}/>}
+      <span aria-live="polite">{status}</span>
+      {record.icon && <button type="button" disabled={loading} onClick={()=>update({icon:''})}><ArrowCounterClockwise/>恢复自动匹配</button>}
+    </div>
   </div>
 }

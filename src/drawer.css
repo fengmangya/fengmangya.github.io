@@ -1,4 +1,5 @@
 .brand img[src$="/cumcm.png"] {object-fit:cover;object-position:left center;width:auto;aspect-ratio:1}
+.brand img:is([src$="/vllm.png"],[src$="/pytorch.jpg"],[src$="/deepseek.png"]) {border-radius:18%;aspect-ratio:1;width:auto;max-width:100%}
 body:has(dialog[open]) {overflow:hidden}
 dialog {color:inherit;width:clamp(525px,43.3vw,825px);height:100dvh;max-width:100%;max-height:100dvh;border:0;border-left:1px solid #484848;padding:0;background:#0b0b0c;margin:0 0 0 auto;overflow:hidden;--pad:clamp(30px,2.9vw,58px);--h:clamp(44px,min(5.8dvh,3.65vw),65px);--fs:clamp(16px,min(2.2dvh,1.49vw),24px);--icon:1.32em}
 dialog[open] {animation:slide .34s cubic-bezier(.2,.8,.27,1) both}
@@ -34,14 +35,24 @@ dialog::backdrop {background:#0007}
 .inputWrap {position:relative}
 .inputWrap svg {position:absolute;top:50%;left:.9em;transform:translateY(-50%)}
 .drawer .inputWrap input[type=url] {padding-left:3em;font-family:var(--mono);font-size:1em}
-.iconField {display:flex;align-items:center;gap:.9em}
-.iconLabel {margin-right:auto;display:flex;flex-direction:column;gap:.18em;line-height:1.4}
-.iconLabel b {font-size:.89em;font-weight:550}
-.iconLabel small {color:#aaa;font-size:.77em}
-.iconField .brand {height:2.45em;width:2.45em}
-.fileBtn {cursor:pointer;gap:.45em;position:relative;font-size:.85em;color:#ddd;padding:8px 0}
+.iconField {display:grid;gap:.42em;margin-block:-.25em;--icon:1.12em}
+.iconHeader,.iconStatus {display:flex;align-items:center;gap:.8em}
+.iconHeader b {margin-right:auto;font-size:.93em;font-weight:550}
+.iconHeader button,.fileBtn,.iconStatus button {cursor:pointer;gap:.4em;font-size:.81em;color:#d3d3d3;min-height:30px}
+.iconHeader button:hover,.fileBtn:hover,.iconStatus button:hover {color:white}
+.iconHeader [aria-expanded=true] svg {transform:rotate(180deg)}
+.fileBtn {position:relative}
 .fileBtn:focus-within {outline:1px solid white}
 .fileBtn input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.iconChoices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+.iconChoices button {position:relative;border:1px solid #505050;border-radius:5px;gap:.62em;height:calc(var(--h) + 5px);font-size:.82em;color:#efefef;font-weight:500}
+.iconChoices button:hover {border-color:#aaa;background:#171717}
+.iconChoices button[aria-pressed=true] {border-color:white;background:#212122;color:white}
+.iconChoices .brand {width:1.95em;height:1.95em}
+.iconChoices svg {position:absolute;top:.35em;right:.35em;width:.84em;height:.84em}
+.iconStatus {color:#aaa;font-size:.76em;min-height:2.1em;gap:.55em}
+.iconStatus .brand {width:1.65em;height:1.65em}
+.iconStatus button {font-size:1em;white-space:nowrap;margin-left:auto}
 .drawer footer {border-top:1px solid #444}
 .btn {min-height:var(--h);padding:.45em;flex:1;font-weight:600;border:1px solid #777;border-radius:5px;gap:.56em}
 .btn:hover:not(.solid) {background:#222}
@@ -78,6 +89,11 @@ dialog::backdrop {background:#0007}
   .drawer textarea {height:108px}
   .drawer .iconBtn {width:35px;height:35px}
   .drawer label:not(.fileBtn) {font-size:15px}
+  .iconChoices {gap:7px}
+  .iconChoices button {font-size:clamp(11px,3.15vw,13px);flex-direction:column;gap:.38em;height:65px}
+  .iconChoices .brand {width:25px;height:25px}
+  .iconHeader button,.fileBtn,.iconStatus button {min-height:34px}
+  .iconStatus {font-size:12px}
 }
 @media(max-width:360px) {
   .drawer .dateResult {grid-template-columns:1fr}

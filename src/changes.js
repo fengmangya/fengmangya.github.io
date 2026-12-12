@@ -1,3 +1,5 @@
+import {presetFor} from './brands.js'
+
 const fields = ['id','kind','name','description','date','result','awarded','url','icon']
 const optional = ['status','endDate']
 const allowed = new Set([...fields,...optional])
@@ -37,7 +39,7 @@ export function planChanges(published,changes) {
     for (const record of [before,after]) {
       if(record===null) continue
       if(record?.id!==id || !validRecordFields(record) ||
-        (record.icon && !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(record.icon)))
+        (record.icon && !presetFor(record.icon) && !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(record.icon)))
         throw new Error('项目格式无效')
     }
     const current=records.get(id) ?? null

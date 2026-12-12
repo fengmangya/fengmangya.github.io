@@ -57,7 +57,7 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
   const update = patch=>setRecord(r=>({...r,...patch}))
   const dirty = JSON.stringify(record)!==JSON.stringify(initial)
   const isEdit = stage==='edit'
-  const official = useOfficialIcon(owner && isEdit ? cleaned() : {url:'',icon:''})
+  const official = useOfficialIcon(isEdit ? cleaned() : {url:'',icon:''})
   const changeStage = next => { setError(''); setStage(next) }
   const cancel = () => {
     if (busy) return
@@ -112,6 +112,8 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
             }}><span className="routeDot"/>{label}</button>)}
           </div>
           <label>{route.name}<input name="name" maxLength={150} value={record.name} onChange={e=>update({name:e.target.value})} placeholder={'输入'+route.name} required/></label>
+          <label>{route.link}<span className="inputWrap"><LinkSimple/><input type="url" placeholder="https://（选填）" value={record.url} maxLength={4096} onBlur={()=>update({url:cleaned().url})} onChange={e=>update({url:e.target.value})}/></span></label>
+          <IconField record={cleaned()} official={official} update={update} notify={notify} loading={loading} setLoading={setLoading}/>
           <div className="dateResult">
             <label>记录日期<input type="date" max="9999-12-31" value={record.date} required onChange={e=>update({date:e.target.value})}/></label>
             <label>结束日期（选填）<input type="date" max="9999-12-31" value={record.endDate} onChange={e=>update({endDate:e.target.value})}/></label>
@@ -130,12 +132,6 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
           {record.result ? <label className="check"><input type="checkbox" checked={record.awarded} onChange={e=>update({awarded:e.target.checked})}/>计入获奖次数</label> :
             <p className="statusHelp">结束日期过后只显示奖项，没获奖就留空。</p>}
           <label>{route.work}<textarea value={record.description} maxLength={10000} onChange={e=>update({description:e.target.value})} placeholder="记录你做了什么（选填）"/></label>
-          <label>{route.link}<span className="inputWrap"><LinkSimple/><input type="url" placeholder="https://（选填）" value={record.url} maxLength={4096} onBlur={()=>update({url:cleaned().url})} onChange={e=>{
-            const url=e.target.value
-            const prev=webUrl(record.url)
-            update(prev && prev.hostname!==webUrl(url)?.hostname ? {url,icon:''} : {url})
-          }}/></span></label>
-          <IconField record={cleaned()} official={official} update={update} notify={notify} loading={loading} setLoading={setLoading}/>
         </> : stage==='discard'?<p>关闭后，本次未保存的修改将丢失。</p> : stage==='delete' ?
           <p>确定删除「{record.name||'未命名草稿'}」吗？{draft ? (hasPublished?'公开版本将保留。':'此操作无法撤销。'):owner?'公开网页也会同步移除这个项目。':'仅从当前浏览器移除。发布到 GitHub 后才会更新公开页面。'}</p>
           : <>
