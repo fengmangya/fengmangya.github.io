@@ -1,5 +1,27 @@
 const fields = ['id','kind','name','description','date','result','awarded','url','icon']
-const same = (left,right)=>left===right || Boolean(left && right && fields.every(k=>left[k]===right[k]))
+const optional = ['status','endDate']
+const allowed = new Set([...fields,...optional])
+const kinds = new Set(['paper','contest','project','pr','event'])
+const same = (left,right)=>left===right || Boolean(left && right &&
+  fields.every(k=>left[k]===right[k]) &&
+  optional.every(k=>(left[k] ?? '')===(right[k] ?? '')))
+
+function validDate(value) {
+  return typeof value==='string' && /^\d{4}-\d\d-\d\d$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value
+}
+
+// The browser review and local storage endpoint accept the same schema. Older
+// projects remain valid without synthesizing optional fields in stored data.
+export function validRecordFields(record,draft=false) {
+  return Boolean(record && typeof record==='object' && !Array.isArray(record) &&
+    Object.keys(record).every(k=>allowed.has(k)) &&
+    fields.every(k=>Object.hasOwn(record,k) && typeof record[k]===(k==='awarded'?'boolean':'string')) &&
+    kinds.has(record.kind) &&
+    ((draft && record.date==='') || validDate(record.date)) &&
+    (!Object.hasOwn(record,'status') || (typeof record.status==='string' && record.status.length<=80)) &&
+    (!Object.hasOwn(record,'endDate') || record.endDate==='' || validDate(record.endDate)))
+}
 
 // Never replace the entire archive with a browser snapshot. The workbench
 // may contain newer entries, or changes from another browser.
@@ -14,8 +36,7 @@ export function planChanges(published,changes) {
     seen.add(id)
     for (const record of [before,after]) {
       if(record===null) continue
-      if(record?.id!==id || Object.keys(record).length!==fields.length ||
-        fields.some(k=>typeof record[k] !== (k==='awarded'?'boolean':'string')) ||
+      if(record?.id!==id || !validRecordFields(record) ||
         (record.icon && !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(record.icon)))
         throw new Error('项目格式无效')
     }

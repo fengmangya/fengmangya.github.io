@@ -13,7 +13,15 @@ dialog::backdrop {background:#0007}
 .drawerBody {display:flex;flex:1 1 auto;flex-direction:column;overflow-y:auto;gap:clamp(14px,2.45dvh,33px);padding:clamp(20px,3dvh,40px) var(--pad);margin:0 calc(-1 * var(--pad));overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#454545 transparent}
 .drawerBody>* {flex-shrink:0}
 .segmented {display:flex;border-radius:5px;border:1px solid #777;height:var(--h);overflow:hidden}
-.segmented button {flex:1;font-weight:550;color:#c2c2c2}
+.segmented button {flex:1;font-weight:550;color:#c2c2c2;white-space:nowrap;min-width:0;font-size:.9em}
+.segmented button:nth-child(2) {flex:1.6}
+.segmented button[aria-pressed=true] .routeDot {box-shadow:0 0 0 1px #0002}
+.statusHelp,.suggestions {margin-top:-.4em;font-size:.76em}
+.statusHelp {color:#aaa;line-height:1.5}
+.suggestions {display:flex;align-items:center;flex-wrap:wrap;gap:.45em}
+.suggestions button {min-height:32px;padding:.28em .66em;border:1px solid #444;border-radius:4px;color:#ccc}
+.suggestions button[aria-pressed=true],.suggestions button:hover {background:#eee;color:#111;border-color:#eee}
+.suggestions .clearStatus {border-color:transparent}
 .segmented button[aria-pressed=true] {color:#101010;background:white}
 .segmented button:focus-visible {outline-color:#888;outline-offset:-4px}
 .drawer label:not(.fileBtn) {display:flex;flex-direction:column;gap:.48em;font-weight:550;font-size:.93em;min-width:0}
@@ -58,13 +66,15 @@ dialog::backdrop {background:#0007}
   .drawer textarea {min-height:clamp(80px,10dvh,132px)}
 }
 @media(max-width:600px) {
+  .segmented button {font-size:clamp(12px,3.65vw,15px)}
   dialog {--pad:5vw;border:none;--h:45px;--fs:16px}
   .drawer h2 {font-size:27px}
   .drawer header,.drawer footer {padding:20px 0}
   .drawer footer {padding-bottom:max(20px,env(safe-area-inset-bottom));gap:12px}
   .drawer .dateResult {gap:12px}
   .drawerBody {gap:20px}
-  .drawer input[type=date] {padding:0 .4em}
+  .drawer input[type=date]:not([type=checkbox],[type=file]) {padding:0 .4em}
+  .suggestions button {min-height:34px;font-size:13px}
   .drawer textarea {height:108px}
   .drawer .iconBtn {width:35px;height:35px}
   .drawer label:not(.fileBtn) {font-size:15px}

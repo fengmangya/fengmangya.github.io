@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { createTerrain } from './mountain.js'
 
-export function Terrain({records, activeId, onSelect}) {
+export function Terrain({records, activeId, onSelect, category, onCategory, routes}) {
   const canvas = useRef(null)
   const controls = useRef()
 
   useEffect(() => {
-    controls.current = {records, activeId, onSelect}
-  }, [records, activeId, onSelect])
+    controls.current = {records, activeId, onSelect, category, onCategory, routes}
+  }, [records, activeId, onSelect, category, onCategory, routes])
 
   useEffect(() => {
     const surface = canvas.current
@@ -16,7 +16,7 @@ export function Terrain({records, activeId, onSelect}) {
     const pointer = {x:0, y:0, strength:0}
     const target = {x:0, y:0, strength:0}
     let visible = true, frame = null, previous = 0, time = 0
-    let render, nodes = [], hoverId = null
+    let render, nodes = [], hover = null
 
     function schedule() {
       if (visible && render && frame === null) frame = requestAnimationFrame(draw)
@@ -25,7 +25,7 @@ export function Terrain({records, activeId, onSelect}) {
     function draw(now) {
       frame = null
       if (!visible) return
-      const {records, activeId} = controls.current
+      const {records, activeId, category, routes} = controls.current
       // Aim for film-like cadence. Never catch up after a background tab.
       const delta = now - previous
       if (delta < 31) {
@@ -39,7 +39,7 @@ export function Terrain({records, activeId, onSelect}) {
       pointer.x += (target.x-pointer.x)*ease
       pointer.y += (target.y-pointer.y)*ease
       pointer.strength += (target.strength-pointer.strength)*ease
-      nodes = render({time, intro:Math.max(0,1-time)**3, pointer, records, activeId, hoverId})
+      nodes = render({time, intro:Math.max(0,1-time)**3, pointer, records, activeId, hover, category, routes})
       schedule()
     }
 
@@ -58,33 +58,35 @@ export function Terrain({records, activeId, onSelect}) {
 
     function hit(event) {
       let distance = event.pointerType==='touch' ? 29 : 21
-      let id = null
+      let closest = null
       for (const node of nodes) {
-        const gap = Math.hypot(node.x-event.offsetX,node.y-event.offsetY)
+        const dx = Math.max(0, Math.abs(node.x-event.offsetX) - (node.halfWidth || 0))
+        const gap = Math.hypot(dx,node.y-event.offsetY)
         if (gap < distance) {
-          id = node.id
+          closest = node
           distance = gap
         }
       }
-      return id
+      return closest
     }
     function move(event) {
       target.x = event.offsetX
       target.y = event.offsetY
       if (pointer.strength < .005) Object.assign(pointer,target)
       target.strength = 1
-      hoverId = hit(event)
-      surface.style.cursor = hoverId == null ? '' : 'pointer'
+      hover = hit(event)
+      surface.style.cursor = hover ? 'pointer' : ''
       schedule()
     }
     function leave() {
       target.strength = 0
-      hoverId = null
+      hover = null
       schedule()
     }
     function click(event) {
-      const id = hit(event)
-      if (id != null) controls.current.onSelect(id)
+      const node = hit(event)
+      if (node?.type === 'peak') controls.current.onCategory(node.id)
+      if (node?.type === 'record') controls.current.onSelect(node.id)
     }
     const size = new ResizeObserver(resize)
     const visibility = new IntersectionObserver(([entry]) => {

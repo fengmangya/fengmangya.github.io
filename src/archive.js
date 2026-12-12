@@ -1,16 +1,11 @@
 import { readBrowser, writeBrowser } from './browserStore'
+import { currentDay } from './categories'
 
 export const owner = import.meta.env.DEV && ['localhost','127.0.0.1'].includes(location.hostname) && !new URLSearchParams(location.search).has('public')
-export const repo = 'https://github.com/fengmangya/trace-archive'
+export const profile = 'https://github.com/fengmangya?tab=repositories'
 export const site = 'https://fengmangya.github.io/trace-archive/'
-export const examples = [
-  {id:'demo-ascend', name:'昇腾黑客松', date:'2026-11-08', kind:'contest', result:'一等奖', awarded:true, description:'开发端侧实时手势识别工具', url:'https://www.hiascend.com'},
-  {id:'demo-cumcm', name:'全国大学生数学建模竞赛', date:'2026-08-20', kind:'contest', result:'二等奖', awarded:true, description:'负责数据建模与可视化', url:'https://www.mcm.edu.cn'},
-  {id:'demo-ospp', name:'开源之夏', date:'2026-05-15', kind:'event', result:'已结项', awarded:false, description:'为开源社区开发协作插件', url:'https://summer.ospp.ac.cn'},
-]
-export function newRecord() {
-  const now = new Date()
-  return {id: crypto.randomUUID(), kind:'contest', name:'', date:new Date(now - now.getTimezoneOffset()*60000).toISOString().slice(0,10), result:'', awarded:false, description:'', url:'', icon:''}
+export function newRecord(kind='contest') {
+  return {id: crypto.randomUUID(), kind, name:'', date:currentDay(), endDate:'', status:'', result:'', awarded:false, description:'', url:'', icon:''}
 }
 export function byDate(a,b) { return b.date.localeCompare(a.date) }
 

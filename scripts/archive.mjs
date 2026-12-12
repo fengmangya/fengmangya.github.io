@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { validRecordFields } from "../src/changes.js";
 
 const exec = promisify(execFile);
 const publishedPath = "docs/records.json";
@@ -29,17 +30,13 @@ function validate(records, drafts = false) {
   if (!Array.isArray(records)) fail(400, "记录列表格式有误");
   const ids = new Set();
   for (const item of records) {
-    if (!item || typeof item !== "object" || Object.keys(item).length !== 9) fail(400, "记录字段有误");
-    const { id, kind, date, name, result, awarded, description, url, icon } = item;
-    if (typeof id !== "string" || !/^[\w-]{1,100}$/.test(id) || ids.has(id)) fail(400, "记录编号有误或重复");
+    if (!validRecordFields(item, drafts)) fail(400, "请检查记录字段、类型、状态和日期");
+    const { id, name, result, description, url, icon } = item;
+    if (!/^[\w-]{1,100}$/.test(id) || ids.has(id)) fail(400, "记录编号有误或重复");
     ids.add(id);
-    if (!["contest", "event"].includes(kind) || typeof awarded !== "boolean" ||
-        typeof name !== "string" || name.length > 150 || (!drafts && !name.trim()) ||
-        typeof result !== "string" || result.length > 100 ||
-        typeof description !== "string" || description.length > 10000) fail(400, "请检查记录类型、名称、成绩和项目说明");
-    if (!(drafts && date === "") && (typeof date !== "string" || !/^\d{4}-\d\d-\d\d$/.test(date) ||
-        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) fail(400, "请输入有效日期");
-    if (url !== "" && (typeof url !== "string" || url.length > 4096 ||
+    if (name.length > 150 || (!drafts && !name.trim()) || result.length > 100 ||
+        description.length > 10000) fail(400, "请检查名称、成绩和项目说明");
+    if (url !== "" && (url.length > 4096 ||
         !/^https?:\/\//i.test(url) || !URL.canParse(url) || new URL(url).username || new URL(url).password)) fail(400, "请填写有效的 HTTP 或 HTTPS 官网链接");
     if (!validIcon(icon)) fail(400, "图标需要是 200 KB 以内的 PNG、JPEG 或 WebP 文件");
   }

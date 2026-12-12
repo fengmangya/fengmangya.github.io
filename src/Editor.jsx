@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, LinkSimple, PencilSimple, Trash, X } from '@phosphor-icons/react'
 import { webUrl, owner } from './archive'
+import { currentDay, fieldsFor, routeOf, routes, visibleTag } from './categories'
 import { Brand, IconField, useOfficialIcon } from './Brand'
 
 export function UrlActions({record, notify}) {
@@ -28,25 +29,28 @@ export function UrlActions({record, notify}) {
     <button type="button" className="iconBtn copy" aria-label={copied?'已复制':'复制网址'} onClick={copy} title="复制网址">
       {copied ? <><Check/><span role="status">已复制</span></> : <Copy/>}
     </button>
-    <a className="iconBtn" href={record.url} title="打开官网" aria-label="打开官网" target="_blank" rel="noreferrer"><ArrowUpRight/></a>
+    <a className="iconBtn" href={record.url} title={'打开'+routeOf(record.kind).link} aria-label={'打开'+routeOf(record.kind).link} target="_blank" rel="noreferrer"><ArrowUpRight/></a>
   </div>
 }
 
 function RecordSummary({record,notify}) {
+  const route=routeOf(record.kind)
+  const tag=visibleTag(record)
   return <div className="summary">
     <Brand record={record}/>
-    <p className="summaryMeta">{record.kind==='contest'?'比赛':'活动'}　/　{record.date || '日期待定'}</p>
+    <p className="summaryMeta"><span className="routeDot" style={{'--route':route.color}}/>{route.label}　/　{record.date || '日期待定'}{record.endDate && ' — '+record.endDate}</p>
     <h3>{record.name || '未命名草稿'}</h3>
-    {record.result && <span className="tag">{record.result}</span>}
-    {record.description && <section><h4>项目与分工</h4><p>{record.description}</p></section>}
-    {record.url && <section><h4>官网链接</h4><UrlActions record={record} notify={notify}/></section>}
+    {tag && <span className="tag">{tag}</span>}
+    {record.description && <section><h4>{route.work}</h4><p>{record.description}</p></section>}
+    {record.url && <section><h4>{route.link}</h4><UrlActions record={record} notify={notify}/></section>}
   </div>
 }
 
-export function Editor({initial, mode, close, save, busy, notify, message, hasPublished, draft, demo, creating}) {
+export function Editor({initial, mode, close, save, busy, notify, message, hasPublished, draft, creating}) {
   const dialog = useRef()
   const [stage,setStage] = useState(mode)
   const [record,setRecord] = useState(initial)
+  const route=routeOf(record.kind)
   const [loading,setLoading] = useState(false)
   const [error,setError] = useState('')
   const [prior,setPrior] = useState(mode)
@@ -75,7 +79,11 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
 
   function cleaned() {
     const url = record.url.trim()
-    return {...record, name:record.name.trim(), description:record.description.trim(), result:record.result.trim(), url: url && !/^[a-z][a-z\d+.-]*:/i.test(url) ? 'https://'+url : url}
+    const {result,status}=fieldsFor(record)
+    return {...record,name:record.name.trim(),description:record.description.trim(),result,
+      status:record.endDate && record.endDate<currentDay() ? '' : status,
+      awarded:Boolean(result && record.awarded),
+      url:url && !/^[a-z][a-z\d+.-]*:/i.test(url) ? 'https://'+url : url}
   }
   function submit(preview) {
     if (loading || official.fetching || busy) return
@@ -83,13 +91,14 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
     data.icon = official.icon
     if (preview && !data.name) return setError('请填写名称')
     if (preview && !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return setError('请选择日期')
+    if (data.endDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.endDate)) return setError('请检查结束日期')
     if (data.url && !webUrl(data.url)) return setError('请填写有效的官网网址，例如 https://www.hiascend.com')
     if(!preview) return save(data,'draft')
     if (!owner) return save(data,'publish')
     setRecord(data)
     changeStage('preview')
   }
-  const title = {edit: creating?'新增项目':draft?'编辑草稿':'编辑项目',detail:demo?'示例项目':draft?'草稿详情':'项目详情',preview:'发布预览',delete:draft?'删除草稿':demo?'删除示例项目':'删除项目',discard:'放弃修改？'}[stage]
+  const title = {edit: creating?'新增项目':draft?'编辑草稿':'编辑项目',detail:draft?'草稿详情':'项目详情',preview:'发布预览',delete:draft?'删除草稿':'删除项目',discard:'放弃修改？'}[stage]
   return <dialog ref={dialog} aria-labelledby="drawerTitle" onCancel={e=>{e.preventDefault();cancel()}} onClick={e=>{if(e.target===e.currentTarget)cancel()}}>
     <form className="drawer" onSubmit={e=>{e.preventDefault();if(isEdit)submit(true)}} noValidate>
       <header><h2 id="drawerTitle" tabIndex={-1}>{title}</h2>
@@ -98,27 +107,40 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
       <div className="drawerBody">
         {isEdit ? <>
           <div className="segmented" role="group" aria-label="记录类型">
-            {['contest','event'].map((v,i)=><button key={v} type="button" aria-pressed={record.kind===v} onClick={()=>update({kind:v})}>{i?'活动':'比赛'}</button>)}
+            {routes.map(({id,label,color})=><button key={id} type="button" style={{'--route':color}} aria-pressed={record.kind===id} onClick={()=>{
+              if(record.kind!==id) update({kind:id,status:route.statuses.includes(record.status)?'':record.status})
+            }}><span className="routeDot"/>{label}</button>)}
           </div>
-          <label>名称<input name="name" maxLength={150} value={record.name} onChange={e=>update({name:e.target.value})} placeholder="比赛或活动名称" required/></label>
+          <label>{route.name}<input name="name" maxLength={150} value={record.name} onChange={e=>update({name:e.target.value})} placeholder={'输入'+route.name} required/></label>
           <div className="dateResult">
-            <label>{record.kind==='contest'?'参赛':'活动'}日期<input type="date" max="9999-12-31" value={record.date} required onChange={e=>update({date:e.target.value})}/></label>
-            <label>成绩（选填）<input maxLength={100} value={record.result} placeholder="如 一等奖、已结项" onChange={e=>{const result=e.target.value;update({result,awarded:/(奖|金牌|银牌|铜牌|[冠亚季]军|优胜)/.test(result)&&!/(未获|无奖|待|未得|未中)/.test(result)})}}/></label>
+            <label>记录日期<input type="date" max="9999-12-31" value={record.date} required onChange={e=>update({date:e.target.value})}/></label>
+            <label>结束日期（选填）<input type="date" max="9999-12-31" value={record.endDate} onChange={e=>update({endDate:e.target.value})}/></label>
           </div>
-          {record.result && <label className="check"><input type="checkbox" checked={record.awarded} onChange={e=>update({awarded:e.target.checked})}/>计入获奖次数</label>}
-          <label>项目与分工<textarea value={record.description} maxLength={10000} onChange={e=>update({description:e.target.value})} placeholder="做了什么？团队如何分工？"/></label>
-          <label>官网链接<span className="inputWrap"><LinkSimple/><input type="url" placeholder="https://（选填）" value={record.url} maxLength={4096} onBlur={()=>update({url:cleaned().url})} onChange={e=>{
+          <div className="dateResult">
+            <label>状态（选填）<input type="text" maxLength={80} value={record.status} placeholder="选择或自定义" onChange={e=>update({status:e.target.value})}/></label>
+            <label>奖项（选填）<input maxLength={100} value={record.result} placeholder="未获奖可留空" onChange={e=>{
+              const result=e.target.value
+              update({result,awarded:Boolean(result.trim())})
+            }}/></label>
+          </div>
+          <div className="suggestions">
+            {route.statuses.map(s=><button key={s} type="button" aria-pressed={record.status===s} onClick={()=>update({status:s===record.status?'':s})}>{s}</button>)}
+            {record.status && <button type="button" className="clearStatus" onClick={()=>update({status:''})}>清空状态</button>}
+          </div>
+          {record.result ? <label className="check"><input type="checkbox" checked={record.awarded} onChange={e=>update({awarded:e.target.checked})}/>计入获奖次数</label> :
+            <p className="statusHelp">结束日期过后只显示奖项，没获奖就留空。</p>}
+          <label>{route.work}<textarea value={record.description} maxLength={10000} onChange={e=>update({description:e.target.value})} placeholder="记录你做了什么（选填）"/></label>
+          <label>{route.link}<span className="inputWrap"><LinkSimple/><input type="url" placeholder="https://（选填）" value={record.url} maxLength={4096} onBlur={()=>update({url:cleaned().url})} onChange={e=>{
             const url=e.target.value
             const prev=webUrl(record.url)
             update(prev && prev.hostname!==webUrl(url)?.hostname ? {url,icon:''} : {url})
           }}/></span></label>
           <IconField record={cleaned()} official={official} update={update} notify={notify} loading={loading} setLoading={setLoading}/>
         </> : stage==='discard'?<p>关闭后，本次未保存的修改将丢失。</p> : stage==='delete' ?
-          <p>确定删除「{record.name||'未命名草稿'}」吗？{demo?'仅从这个浏览器移除，可在列表下方恢复示例。':draft ? (hasPublished?'公开版本将保留。':'此操作无法撤销。'):owner?'公开网页也会同步移除这个项目。':'仅从当前浏览器移除。发布到 GitHub 后才会更新公开页面。'}</p>
+          <p>确定删除「{record.name||'未命名草稿'}」吗？{draft ? (hasPublished?'公开版本将保留。':'此操作无法撤销。'):owner?'公开网页也会同步移除这个项目。':'仅从当前浏览器移除。发布到 GitHub 后才会更新公开页面。'}</p>
           : <>
             <RecordSummary record={record} notify={notify}/>
             {stage==='preview' && <p className="note">确认后，这条记录将提交到公开的 GitHub 仓库，并显示在展示页上。</p>}
-            {stage==='detail' && demo && <p className="note">这是示例数据。保存第一个项目后，示例会自动隐藏。</p>}
             {stage==='detail' && draft && hasPublished && <p className="note">这是本地修改稿，公开页面仍保留上一次发布的版本。</p>}
           </>}
       </div>

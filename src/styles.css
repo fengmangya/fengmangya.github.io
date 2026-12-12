@@ -31,13 +31,11 @@ svg {flex-shrink:0;width:var(--icon);height:var(--icon)}
 .add,.repo {font-size:clamp(15px,1.22vw,23px);gap:.42em;line-height:1;height:clamp(36px,2.48vw,50px);border-radius:4px;padding:0 1em}
 .add svg,.repo svg {width:1.16em;height:1.16em}
 .repo {font-weight:600;padding:0;gap:.55em}
-.repo svg:last-child {width:.95em}
 .repo:hover {color:#aaa}
 .hero {position:relative;height:clamp(325px,28.5vw,570px);isolation:isolate;overflow:hidden}
 .heroText {position:absolute;z-index:1;pointer-events:none;top:12.4%;left:calc(var(--gutter) + .9vw);animation:rise 1.15s cubic-bezier(.17,.8,.2,1) both}
-.kicker {display:flex;gap:1.25em;align-items:center;font:clamp(12px,1.07vw,20px)/1.25 var(--mono);letter-spacing:.12em}
+.kicker {display:flex;gap:1.25em;align-items:center;font:clamp(12px,1.07vw,20px)/1.25 var(--mono);letter-spacing:.27em}
 .kicker::before {content:'';width:3em;border-top:2px solid #eee}
-.kicker span {color:#bcbcbc;font:500 .88em/1.1 Arial,"Noto Sans SC","Microsoft YaHei",sans-serif;letter-spacing:.09em;padding-left:1.3em;border-left:1px solid #666}
 h1 {font-size:clamp(70px,6.64vw,130px);letter-spacing:.058em;margin:.19em 0 .19em -.04em;line-height:1.1;font-weight:750}
 .stats,.stats span {display:flex;align-items:center}
 .stats {color:#c8c8c8;font-size:clamp(16px,1.35vw,26px);letter-spacing:.045em}
@@ -46,11 +44,14 @@ h1 {font-size:clamp(70px,6.64vw,130px);letter-spacing:.058em;margin:.19em 0 .19e
 .archive {margin:0 var(--gutter);padding-bottom:32px}
 .controls,nav,.tools,.search,.year {display:flex;align-items:center}
 .controls {border-bottom:1px solid #676767;justify-content:space-between;min-height:clamp(55px,4.25vw,88px);gap:12px}
-nav {gap:clamp(28px,3.9vw,88px);align-self:stretch;align-items:stretch}
+nav {gap:clamp(16px,2.42vw,48px);align-self:stretch;align-items:stretch}
 nav button {padding:0 .26em;font-size:clamp(18px,1.56vw,29px);color:var(--sub);position:relative;font-weight:500;letter-spacing:.04em;white-space:nowrap}
 nav button:hover,.tools button:hover,.year:hover {color:#fff}
 nav button[aria-pressed=true] {color:#fff;font-weight:650}
-nav button[aria-pressed=true]::after {content:'';position:absolute;bottom:-1px;width:100%;left:0;border-bottom:3px solid}
+nav button[aria-pressed=true]::after {content:'';position:absolute;bottom:-1px;width:100%;left:0;border-bottom:3px solid var(--route,#fff)}
+.routeDot {display:inline-block;background-color:var(--route);width:.43em;height:.43em;flex:none;border-radius:50%;margin-right:.54em}
+.draftFilter {font-size:.88em;white-space:nowrap;color:#bbb}
+.draftFilter[aria-pressed=true] {color:#fff;text-decoration:underline;text-underline-offset:6px}
 .tools {font-size:clamp(16px,1.39vw,27px);color:#e2e2e2;gap:2em;--icon:1.27em}
 .search {position:relative;gap:.65em;height:2em}
 .search button {gap:.65em}
@@ -69,9 +70,9 @@ article {display:grid;grid-template-columns:minmax(0,1fr) 40%;border-bottom:1px 
 .rowTools {color:#b2b2b2;margin-left:auto}
 .rowTools .iconBtn:hover {color:white}
 .rowTools:before {content:'';height:1.2em;border-left:1px solid #444;margin-inline:.35vw}
-.restore,.localHint {font-size:14px;color:#aaa}
-.restore {margin:18px 0}
-.restore:hover {color:white}
+.localHint {font-size:14px;color:#aaa}
+.rowMeta {display:flex;flex-direction:column;gap:.4em}
+.rowCategory {display:flex;align-items:center;color:#aeaeae;font-size:clamp(12px,.94vw,17px)}
 .localHint {padding-bottom:12px}
 article:hover,article:focus-within {background:#0a0a0a}
 .rowMain {text-align:left;display:grid;grid-template-columns:11.35vw 10vw minmax(0,1fr);min-height:clamp(94px,7.85vw,150px);padding:.95vw 2.2vw .95vw .25vw;width:100%}
@@ -95,6 +96,9 @@ time {font:clamp(15px,1.53vw,30px)/1.2 var(--mono);color:#c3c3c3}
 .empty,.ownerLinks,.pending {display:flex;align-items:center;gap:16px;color:#aaa}
 .empty {justify-content:center;min-height:165px}
 .empty button,.pending button {color:#fff;text-decoration:underline;text-underline-offset:5px}
+.firstRecord {min-height:clamp(160px,15vw,280px)}
+.firstRecord button {border:1px solid #414141;border-radius:5px;gap:.6em;font-size:clamp(15px,1.12vw,21px);padding:.8em 1.22em;text-decoration:none;--icon:1.16em;color:#ddd}
+.firstRecord button:hover {background:#151515;border-color:#888;color:#fff}
 .ownerLinks,.pending {justify-content:space-between;line-height:1.6;font-size:14px;padding:24px 2px}
 .ownerLinks a {gap:6px;white-space:nowrap;color:#ccc;--icon:17px}
 .pending {padding:12px;background:#1a1a1a;color:#eee}
@@ -106,6 +110,11 @@ time {font:clamp(15px,1.53vw,30px)/1.2 var(--mono);color:#c3c3c3}
 @keyframes rise {from {transform:translateY(13px);opacity:0}to {transform:translateY(0);opacity:1}}
 @media(min-width:1980px) {.rowMain {grid-template-columns:220px 200px minmax(0,1fr)}}
 @media(max-width:1100px) {
+  .tools {gap:1.2em}
+  .year {padding-left:1.2em}
+  nav {gap:1.55vw}
+  nav button {font-size:clamp(15px,1.85vw,18px)}
+  .search.expanded input {width:11vw}
   article {grid-template-columns:minmax(0,1fr) 44%}
   .actions {--icon:20px}
   .rowMain {grid-template-columns:11.4vw 8.5vw minmax(0,1fr)}
@@ -136,7 +145,8 @@ time {font:clamp(15px,1.53vw,30px)/1.2 var(--mono);color:#c3c3c3}
   .year {border:0;padding:0}
   article {display:flex;flex-direction:column;align-items:stretch;padding:19px 0 12px}
   .rowMain {display:grid;grid-template-columns:70px minmax(0,1fr);padding:0;min-height:0;row-gap:5px}
-  time {grid-column:2;font-size:13px;color:#aaa}
+  .rowMeta {grid-column:2;flex-direction:row;align-items:center;gap:1em}
+  time {font-size:13px;color:#aaa}
   .rowMain .brand {grid-area:1/1/3/2;justify-self:start;width:50px;height:50px}
   .info {padding:0;gap:5px}
   .description {font-size:14px}
@@ -154,7 +164,6 @@ time {font:clamp(15px,1.53vw,30px)/1.2 var(--mono);color:#c3c3c3}
   .repo span {display:none}
   .heroText {top:9.8%}
   .kicker {font-size:10px;gap:.9em}
-  .kicker span {font-size:10px}
   h1 {font-size:clamp(46px,12.5vw,58px);margin:.32em 0 .25em -.04em}
   .stats {font-size:12px}
   .stats span:not(:last-child)::after {margin:0 .7em}
@@ -168,14 +177,23 @@ time {font:clamp(15px,1.53vw,30px)/1.2 var(--mono);color:#c3c3c3}
   .year {gap:4px}
   nav {gap:3.6vw}
   nav button {font-size:15px;padding:0}
-  nav:has(button:nth-child(4)) {gap:2.6vw}
-  nav:has(button:nth-child(4)) button {font-size:14px}
 }
 @media(max-width:390px) {
-  .controls:has(nav button:nth-child(4)) .tools {width:100%;justify-content:space-between;min-height:40px}
-  .controls:has(nav button:nth-child(4)) .search:not(.expanded) button span {display:inline}
   .mastActions {gap:12px}
   .rowMain {grid-template-columns:60px minmax(0,1fr)}
+}
+@media(max-width:735px) {
+  .controls {display:flex;flex-direction:column;border-bottom:1px solid #262626}
+  nav {justify-content:space-between;width:100%;gap:0;border-bottom:1px solid #515151;min-height:50px}
+  nav button {font-size:clamp(13px,3.85vw,17px);padding-inline:0}
+  .tools {width:100%;min-height:49px;gap:20px;font-size:14px}
+  .search {margin-right:auto;order:-1}
+  .search button span {display:inline}
+  .search.expanded {inset:auto 0 0;height:48px}
+  .search.expanded button span {display:none}
+  .routeDot {margin-right:.39em}
+  .draftFilter {font-size:1em}
+  .firstRecord {min-height:130px}
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important}

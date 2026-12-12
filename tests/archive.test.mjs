@@ -63,6 +63,24 @@ test("two tabs cannot overwrite each other", async t => {
   assert.deepEqual(await responses.find(r => r.ok).json(), await get());
 });
 
+test("legacy projects and new categories retain optional status and end dates", async t => {
+  const { get, post } = await fixture(t);
+  const published = [
+    item,
+    { ...item, id: "old", kind: "event" },
+    { ...item, id: "paper", kind: "paper", status: "已录用", endDate: "2028-02-29" },
+    { ...item, id: "project", kind: "project", status: "进".repeat(80) },
+    { ...item, id: "pull", kind: "pr", endDate: "2026-11-07" },
+    { ...item, id: "empty", status: "", endDate: "" },
+  ];
+  const drafts = [{ ...item, kind: "paper", date: "", endDate: "", status: "校对中" }];
+  const response = await post({ ...await get(), published, drafts });
+  assert.equal(response.status, 200);
+  const state = await get();
+  assert.deepEqual(state.published, published);
+  assert.deepEqual(state.drafts, drafts);
+});
+
 test("rejects foreign reads and unauthorised writes", async t => {
   const { endpoint, get, post } = await fixture(t);
   const state = await get();
@@ -81,6 +99,10 @@ test("malformed data, unsafe links, oversized icons and duplicate IDs are reject
     { date: "2026-02-29" }, { icon: "data:image/svg+xml;base64,ZXZpbA==" }, { name: " " },
     { icon: "data:image/png;base64," + Buffer.alloc(205000).toString("base64") },
     { kind: "other" }, { id: "../demo" }, { awarded: "false" }, { privateNotes: "secret" },
+    { status: null }, { status: 3 }, { status: "字".repeat(81) },
+    { endDate: null }, { endDate: "2026-02-29" }, { endDate: "2028-2-29" },
+    { result: undefined, status: "无" }, { status: "已提交", privateNotes: "secret" },
+    { status: "", endDate: "", extra: "x" },
   ];
   for (const patch of invalid) {
     assert.equal((await post({ ...state, published: [{ ...item, ...patch }] })).status, 400);

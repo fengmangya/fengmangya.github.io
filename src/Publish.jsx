@@ -3,6 +3,7 @@ import {ArrowUpRight, X} from '@phosphor-icons/react'
 import {owner, site, requestArchive} from './archive'
 import {planChanges} from './changes'
 import {Brand} from './Brand'
+import {routeOf,visibleTag} from './categories'
 
 const workbench = 'http://127.0.0.1:4173'
 const pages = new URL(site).origin
@@ -88,7 +89,7 @@ export function Publish({data,setData,notify}) {
         {plan.review.map(({action,record})=><div className="review" key={record.id}>
           <Brand record={record}/>
           <div><span className="tag">{action}</span> {record.name}
-            <p>{record.kind==='contest'?'比赛':'活动'} · {record.date}　{record.result} {record.awarded?'（计入获奖）':''}</p>
+            <p>{routeOf(record.kind).label} · {record.date}{record.endDate && ' — '+record.endDate}　{visibleTag(record)} {record.awarded && record.result?'（计入获奖）':''}</p>
             <p>{record.description}</p><p>{record.url}</p>
           </div>
         </div>)}

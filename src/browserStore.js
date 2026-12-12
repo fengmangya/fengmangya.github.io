@@ -6,7 +6,8 @@ const conflict = '记录已在其他窗口或展示页更新，请刷新后再�
 const invalid = '记录格式有误，已保留原有数据'
 
 function canonical(value) {
-  return JSON.stringify(value, (_, item) => {
+  return JSON.stringify(value, (field, item) => {
+    if ((field==='status' || field==='endDate') && item==='') return undefined
     if (!item || typeof item !== 'object' || Array.isArray(item)) return item
     return Object.fromEntries(Object.keys(item).sort().map(k => [k,item[k]]))
   })

@@ -21,3 +21,37 @@ test('already applied changes are not duplicated and conflicts prevent batch syn
   assert.throws(()=>planChanges([], [{before:null,after:{...a,privateNotes:'x'}}]),/格式/)
   assert.throws(()=>planChanges([], [{before:null,after:a},{before:null,after:a}]),/重复/)
 })
+
+test('new types retain free text status and independent dates during review',()=>{
+  const additions=[
+    {...a,kind:'paper',status:'返修 · 第二轮',endDate:'2028-02-29'},
+    {...b,kind:'project',endDate:'2027-01-11'},
+    {...c,kind:'pr',status:'合并中'},
+    {...a,id:'d',kind:'contest',result:'金牌',status:'已完成'},
+  ]
+  const plan=planChanges([],additions.map(after=>({before:null,after})))
+  assert.deepEqual(plan.published,additions)
+  assert.equal(plan.review.length,4)
+})
+
+test('empty optional fields match older records but actual changes conflict',()=>{
+  const empty={...a,status:'',endDate:''}
+  assert.deepEqual(planChanges([a],[{before:a,after:empty}]).review,[])
+  assert.deepEqual(planChanges([empty],[{before:empty,after:a}]).review,[])
+  assert.deepEqual(planChanges([a],[{before:empty,after:updated}]).published,[updated])
+  for(const current of [{...a,status:'待审核'},{...a,endDate:'2026-12-30'}]){
+    assert.throws(()=>planChanges([current],[{before:a,after:updated}]),/已有其他修改/)
+    assert.deepEqual(planChanges([a],[{before:a,after:current}]).published,[current])
+  }
+})
+
+test('rejects malformed optional fields and extra fields before approval',()=>{
+  for(const patch of [
+    {status:false},{status:'x'.repeat(81)},{status:null},{endDate:null},{endDate:'2027-02-29'},
+    {endDate:'2026/12/31'},{kind:'private'},{status:'待办',privateNotes:'x'},{status:'',endDate:'',extra:1},
+  ]){
+    const record={...a,...patch}
+    assert.throws(()=>planChanges([],[{before:null,after:record}]),/格式/)
+    assert.throws(()=>planChanges([a],[{before:record,after:null}]),/格式/)
+  }
+})

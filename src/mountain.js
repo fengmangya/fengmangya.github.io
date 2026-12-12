@@ -8,7 +8,15 @@ const ridges = [
   [0,390, 130,405, 284,424, 500,404, 540,411, 686,381, 830,432, 946,392, 1076,333, 1212,295, 1322,322, 1403,327, 1540,385, 1610,398]
 ]
 
-const climb = [735,395, 785,376, 855,319, 880,313, 934,317, 1000,297, 1065,256, 1100,246, 1164,230, 1199,193, 1255,180, 1282,153, 1318,94, 1350,58]
+// The four paths share a trailhead, then follow separate folds of the
+// terrain. The z coordinate of the last point matches its particle sheet.
+const trailhead = [543,408]
+const ascents = {
+  paper:   {z:-1, path:[...trailhead, 597,344, 630,323, 674,253, 708,226, 750,235, 785,218, 843,180, 870,176, 902,151]},
+  contest: {z:-1, path:[...trailhead, 634,368, 691,329, 751,315, 796,284, 841,276, 884,226, 932,213, 970,174, 1012,164, 1038,123, 1072,129, 1101,107]},
+  project: {z:0,  path:[...trailhead, 631,398, 699,372, 753,383, 815,344, 858,310, 918,317, 998,290, 1065,256, 1110,243, 1178,168, 1215,146, 1263,87, 1291,94, 1350,58]},
+  pr:      {z:.47,path:[...trailhead, 632,419, 706,407, 778,425, 830,432, 943,391, 1008,372, 1085,333, 1150,327, 1212,295, 1245,284, 1293,236, 1340,243, 1398,192, 1438,156]}
+}
 const clamp = x => Math.max(0,Math.min(1,x))
 const {sin,cos} = Math
 
@@ -140,6 +148,62 @@ function circle(ctx,x,y,r,fill) {
   else ctx.stroke()
 }
 
+// Interpolate by screen distance, so the pins and travelling light remain
+// on the moving polyline and keep their separation on narrow screens.
+function along(points,distance) {
+  let i = 1
+  while (i < points.length - 1 && distance > points[i].distance) i++
+  const a = points[i-1], b = points[i]
+  const t = clamp((distance-a.distance)/(b.distance-a.distance))
+  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}
+}
+
+function strokePath(ctx,points,color,size,alpha) {
+  ctx.beginPath()
+  for (const p of points) ctx.lineTo(p.x,p.y)
+  ctx.strokeStyle = color
+  ctx.lineWidth = size
+  ctx.globalAlpha = alpha
+  ctx.stroke()
+}
+
+function glint(ctx,points,pulse,time,scale,alpha) {
+  if (time < pulse.start) return
+  const t = (time-pulse.start)/pulse.duration
+  if (t >= 1) {
+    pulse.start = time+1.8+Math.random()*5.2
+    pulse.duration = 2.5+Math.random()*2.1
+    return
+  }
+  const length = points.at(-1).distance
+  const front = length*t, back = Math.max(0,front-length*.16)
+  const head = along(points,front), tail = along(points,back)
+  const light = ctx.createLinearGradient(tail.x,tail.y,head.x,head.y)
+  light.addColorStop(0,'transparent')
+  light.addColorStop(.85,'white')
+  light.addColorStop(1,'transparent')
+  const segment = [tail,...points.filter(p=>p.distance>back && p.distance<front),head]
+  strokePath(ctx,segment,light,3*scale,alpha*.88*sin(Math.PI*t))
+}
+
+function halo(ctx,x,y,r,color,alpha) {
+  const light = ctx.createRadialGradient(x,y,0,x,y,r)
+  light.addColorStop(0,color)
+  light.addColorStop(1,'transparent')
+  ctx.fillStyle = light
+  ctx.globalAlpha = alpha
+  ctx.fillRect(x-r,y-r,r*2,r*2)
+}
+
+function caption(ctx,text,x,y,color,alpha) {
+  ctx.globalAlpha = alpha
+  ctx.lineWidth = 4
+  ctx.strokeStyle = '#050505'
+  ctx.strokeText(text,x,y)
+  ctx.fillStyle = color
+  ctx.fillText(text,x,y)
+}
+
 function shine(ctx,x,y,r,alpha) {
   const falloff = ctx.createRadialGradient(x,y,0,x,y,r)
   falloff.addColorStop(0,'white')
@@ -155,7 +219,8 @@ export function createTerrain(ctx, width, height) {
   const narrow = width<=580
   const {points,wires,glow,ambient} = particles(compact)
   const sx = width / (compact ? 1070 : 1600)
-  const sy = height / (narrow ? 710 : compact ? 590 : 460)
+  // Reserve headroom for the three counters above the leftmost ascent.
+  const sy = height / (compact ? 775 : 460 + 170*clamp((980-width)/150))
   const dx = compact ? -470*sx : 0
   const dy = height - 460*sy
   const scale = Math.max(.74,Math.min(1.4,Math.sqrt(sx*sy)))
@@ -179,6 +244,8 @@ export function createTerrain(ctx, width, height) {
   let cursorX = -500, cursorY = -500
   let clock = 0, entrance = 0, lookX = 0, lookY = 0, attraction = 0, breeze = 0
   let screenX = 0, screenY = 0
+  const pulses = new Map()
+  let datePosition = null
 
   function project(x,y,z) {
     const phase = x*.008 + z*2.5
@@ -223,7 +290,19 @@ export function createTerrain(ctx, width, height) {
     }
   }
 
-  return function render({time,intro,pointer,records,activeId,hoverId}) {
+  function trace({path,z}) {
+    const points = []
+    let distance = 0
+    for (let i=0; i<path.length; i+=2) {
+      project(path[i],path[i+1],z*i/(path.length-2))
+      const prev = points.at(-1)
+      if (prev) distance += Math.hypot(screenX-prev.x,screenY-prev.y)
+      points.push({x:screenX,y:screenY,distance})
+    }
+    return points
+  }
+
+  return function render({time,intro,pointer,records,activeId,hover,category='all',routes=[]}) {
     clock = time
     // Incommensurate waves and particle-specific speeds avoid a fixed loop.
     breeze = time/Math.PI + .65*sin(time/Math.sqrt(21))
@@ -254,73 +333,112 @@ export function createTerrain(ctx, width, height) {
       ctx.stroke()
     }
 
-    if (!records.length) return []
-    const reveal = Math.max(0,1-intro*4)
-    ctx.lineWidth = scale*1.85
-    ctx.globalAlpha = reveal
-    ctx.lineJoin = 'round'
-    ctx.beginPath()
-    for (let i=0; i<climb.length; i+=2) {
-      project(climb[i],climb[i+1],0)
-      ctx.lineTo(screenX,screenY)
-    }
-    ctx.stroke()
+    const reveal = clamp(1-intro*4)
     const nodes = []
-    const count = records.length
-    const selectedIndex = Math.max(0,records.findIndex(record => record.id===(hoverId ?? activeId)))
-    const step = Math.ceil(count/(narrow ? 4 : compact ? 6 : 10))
-    // Preserve one hit point per record. Thin the halos as the archive grows.
-    for (let i=0; i<count; i++) {
-      const record = records[i]
-      const selected = i === selectedIndex
-      const u = 1350 - 495 * (i/Math.max(1,count-1))**(count>10 ? 1.22 : 1.42)
-      project(u,profile(climb,u),0)
-      const x = screenX, y = screenY
-      nodes.push({x,y,id:record.id})
-      if (!selected && (i%step || Math.abs(i-selectedIndex)<step)) {
-        ctx.globalAlpha = reveal*.66
-        circle(ctx,x,y,2*scale,true)
-        continue
-      }
-      const r = selected ? 6.2 : 5.6
-      shine(ctx,x,y,38*scale,(.38 + .09*sin(time*2 + i))*reveal)
-      shine(ctx,x,y,15*scale,.57*reveal)
-      ctx.fillStyle = 'white'
-      ctx.globalAlpha = reveal
-      circle(ctx,x,y,r*scale,true)
-      if (selected) {
-        ctx.lineWidth = scale
-        circle(ctx,x,y,10*scale,false)
-        circle(ctx,x,y,14*scale,false)
-        if (!record.date) continue
-        const date = record.date.slice(0,7).replace('-','.')
-        ctx.font = Math.round(19*scale)+'px Consolas, monospace'
-        ctx.textBaseline = 'middle'
-        const space = ctx.measureText(date).width
-        const above = narrow && u>1270
-        const dir = above || dx+u*sx + 84*scale + space > width ? -1 : 1
-        const labelY = Math.max(16,y-(above ? 57 : 33)*scale)
-        const labelX = above ? x+space/2 : x+dir*71*scale
-        ctx.textAlign = dir===1 ? 'left' : 'right'
-        ctx.beginPath()
-        if (above) {
-          ctx.moveTo(x,y-14*scale)
-          ctx.lineTo(x,labelY+14*scale)
-        } else {
-          ctx.moveTo(x+dir*9*scale,y-10*scale)
-          ctx.lineTo(x+dir*27*scale,labelY)
-          ctx.lineTo(x+dir*60*scale,labelY)
-        }
-        ctx.stroke()
-        ctx.globalCompositeOperation = 'source-over'
-        ctx.lineWidth = 5
-        ctx.strokeStyle = 'black'
-        ctx.strokeText(date,labelX,labelY)
-        ctx.strokeStyle = 'white'
-        ctx.fillText(date,labelX,labelY)
-        ctx.globalCompositeOperation = 'lighter'
-      }
+    const selected = hover?.type === 'record' ? hover.id : activeId
+    const focus = hover?.type === 'peak' ? hover.id : records.find(r=>r.id===selected)?.kind
+    const trails = []
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.lineJoin = ctx.lineCap = 'round'
+    for (const route of routes) {
+      const {id,color} = route
+      const points = trace(ascents[id])
+      const highlighted = focus === id || category === id
+      const alpha = reveal * (highlighted ? 1 : category!=='all' ? .31 : focus ? .62 : .96)
+      const weight = scale*(highlighted ? 2.8 : 1.95)
+      strokePath(ctx,points,'black',weight+2*scale,.65*alpha)
+      strokePath(ctx,points,color,weight*4,.075*alpha)
+      strokePath(ctx,points,color,weight*2,.14*alpha)
+      strokePath(ctx,points,color,weight,alpha)
+      if (!pulses.has(id)) pulses.set(id,{start:Math.random()*6,duration:2.6+Math.random()*2})
+      glint(ctx,points,pulses.get(id),time,scale,alpha)
+      trails.push({route,points,alpha,highlighted})
     }
+
+    // Data pins never coincide with the four permanent, clickable summits.
+    let activePin = null
+    for (const {route,points,alpha} of trails) {
+      const entries = records.filter(record=>record.kind===route.id)
+      const count = entries.length
+      const length = points.at(-1).distance
+      const spacing = Math.min(.21,.59/Math.max(1,count-1))
+      const radius = Math.max(1.8,Math.min(4.7,spacing*length*.22))*scale
+      entries.forEach((record,index)=>{
+        const fraction = .555 + ((count-1)*.5-index)*spacing
+        const {x,y} = along(points,length*fraction)
+        nodes.push({x,y,id:record.id,type:'record'})
+        if (record.id===selected) activePin = {record,x,y,color:route.color}
+        if (radius>2.5) halo(ctx,x,y,15*scale,route.color,alpha*.42)
+        ctx.globalAlpha = alpha
+        ctx.fillStyle = 'white'
+        ctx.lineWidth = 1.6*scale
+        ctx.strokeStyle = route.color
+        circle(ctx,x,y,radius,true)
+        circle(ctx,x,y,radius,false)
+      })
+    }
+
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.font = '600 '+Math.round(17*scale)+'px "Microsoft YaHei", sans-serif'
+    for (const {route,points,alpha,highlighted} of trails) {
+      const {x,y} = points.at(-1)
+      const {id,color,peak} = route
+      const radius = (highlighted ? 11 : 8.5)*scale
+      const side = compact && (narrow ? id==='contest' : id==='paper')
+      const up = narrow && !(id==='project' && width<375)
+      const labelX = side ? x+40*scale : up ? x : Math.min(width-29*scale,x+51*scale)
+      const labelY = side ? y : Math.max(15*scale,y-(narrow ? 29 : 31)*scale)
+      const labelAlpha = Math.max(alpha,.68*reveal)
+      const leader = side ?
+        [{x:x+radius,y},{x:labelX-21*scale,y}] : up ?
+        [{x,y:y-radius},{x,y:labelY+12*scale}] :
+        [{x:x+radius*.7,y:y-radius*.7},{x:x+24*scale,y:labelY},{x:labelX-21*scale,y:labelY}]
+      strokePath(ctx,leader,color,scale,labelAlpha)
+      halo(ctx,x,y,32*scale,color,alpha*(.46+.09*sin(time*1.8+y*.03)))
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = '#06080c'
+      circle(ctx,x,y,radius,true)
+      ctx.lineWidth = scale*1.6
+      ctx.strokeStyle = ctx.fillStyle = color
+      circle(ctx,x,y,radius,false)
+      circle(ctx,x,y,4.5*scale,true)
+      caption(ctx,peak,labelX,labelY,color,labelAlpha)
+      nodes.push({x,y,id,type:'peak'},{x:labelX,y:labelY,id,type:'peak',halfWidth:17*scale})
+    }
+
+    if (activePin) {
+      const {x,y,color,record} = activePin
+      halo(ctx,x,y,24*scale,color,.68*reveal)
+      ctx.globalAlpha = reveal
+      ctx.strokeStyle = ctx.fillStyle = 'white'
+      ctx.lineWidth = 1.3*scale
+      circle(ctx,x,y,5*scale,true)
+      circle(ctx,x,y,10*scale,false)
+      if (record.date) {
+        const date = record.date.slice(0,7).replace('-','.')
+        ctx.font = Math.round(17*scale)+'px Consolas, monospace'
+        // Choose a free space once on focus. Re-evaluating every frame
+        // would make the date jump while the underlying terrain moves.
+        if (datePosition?.id!==record.id) {
+          const hw = ctx.measureText(date).width*.5+9*scale
+          const candidates = [[0,-28],[0,28],[-56,0],[56,0],[-44,-25],[44,25],[-44,25],[44,-25]]
+          const offset = candidates.find(([a,b])=>{
+            const cx = x+a*scale, cy = y+b*scale
+            if (cx<hw || cx>width-hw || cy>height-12*scale) return false
+            if (compact && cy<height*.58) return false
+            if (!compact && cx<width*.42+hw && cy<height*.64) return false
+            return !nodes.some(node=>Math.abs(node.y-cy)<20*scale &&
+              Math.abs(node.x-cx)<hw+(node.halfWidth || 0))
+          })
+          datePosition = {id:record.id,offset}
+        }
+        if (datePosition.offset) {
+          const [a,b] = datePosition.offset
+          caption(ctx,date,x+a*scale,y+b*scale,'white',reveal)
+        }
+      }
+    } else datePosition = null
     return nodes
   }
 }
