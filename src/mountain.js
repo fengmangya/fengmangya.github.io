@@ -254,6 +254,7 @@ export function createTerrain(ctx, width, height) {
       ctx.stroke()
     }
 
+    if (!records.length) return []
     const reveal = Math.max(0,1-intro*4)
     ctx.lineWidth = scale*1.85
     ctx.globalAlpha = reveal
@@ -265,7 +266,7 @@ export function createTerrain(ctx, width, height) {
     }
     ctx.stroke()
     const nodes = []
-    const count = records.length || 4
+    const count = records.length
     const selectedIndex = Math.max(0,records.findIndex(record => record.id===(hoverId ?? activeId)))
     const step = Math.ceil(count/(narrow ? 4 : compact ? 6 : 10))
     // Preserve one hit point per record. Thin the halos as the archive grows.
@@ -275,7 +276,7 @@ export function createTerrain(ctx, width, height) {
       const u = 1350 - 495 * (i/Math.max(1,count-1))**(count>10 ? 1.22 : 1.42)
       project(u,profile(climb,u),0)
       const x = screenX, y = screenY
-      if (record) nodes.push({x,y,id:record.id})
+      nodes.push({x,y,id:record.id})
       if (!selected && (i%step || Math.abs(i-selectedIndex)<step)) {
         ctx.globalAlpha = reveal*.66
         circle(ctx,x,y,2*scale,true)
@@ -291,7 +292,7 @@ export function createTerrain(ctx, width, height) {
         ctx.lineWidth = scale
         circle(ctx,x,y,10*scale,false)
         circle(ctx,x,y,14*scale,false)
-        if (!record?.date) continue
+        if (!record.date) continue
         const date = record.date.slice(0,7).replace('-','.')
         ctx.font = Math.round(19*scale)+'px Consolas, monospace'
         ctx.textBaseline = 'middle'

@@ -1,15 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { createTerrain } from './mountain.js'
 
-export function Terrain({records, activeId, onSelect, paused}) {
+export function Terrain({records, activeId, onSelect}) {
   const canvas = useRef(null)
   const controls = useRef()
-  const wake = useRef()
 
   useEffect(() => {
-    controls.current = {records, activeId, onSelect, paused}
-    wake.current?.()
-  }, [records, activeId, onSelect, paused])
+    controls.current = {records, activeId, onSelect}
+  }, [records, activeId, onSelect])
 
   useEffect(() => {
     const surface = canvas.current
@@ -17,7 +15,7 @@ export function Terrain({records, activeId, onSelect, paused}) {
     if (!ctx) return
     const pointer = {x:0, y:0, strength:0}
     const target = {x:0, y:0, strength:0}
-    let visible = true, frame = null, previous = 0, time = 0, age = 0
+    let visible = true, frame = null, previous = 0, time = 0
     let render, nodes = [], hoverId = null
 
     function schedule() {
@@ -26,29 +24,23 @@ export function Terrain({records, activeId, onSelect, paused}) {
 
     function draw(now) {
       frame = null
-      const {paused, records, activeId} = controls.current
-      const stopped = paused
+      if (!visible) return
+      const {records, activeId} = controls.current
       // Aim for film-like cadence. Never catch up after a background tab.
       const delta = now - previous
-      if (!stopped && delta < 31) {
+      if (delta < 31) {
         schedule()
         return
       }
       previous = now
       const dt = Math.min(.06,delta/1000)
-      if (stopped) {
-        age = 1
-        pointer.strength = 0
-      } else {
-        age += dt
-        time += dt
-        const ease = 1 - Math.exp(-9*dt)
-        pointer.x += (target.x-pointer.x)*ease
-        pointer.y += (target.y-pointer.y)*ease
-        pointer.strength += (target.strength-pointer.strength)*ease
-      }
-      nodes = render({time, intro:Math.max(0,1-age)**3, pointer, records, activeId, hoverId})
-      if (!stopped) schedule()
+      time += dt
+      const ease = 1 - Math.exp(-9*dt)
+      pointer.x += (target.x-pointer.x)*ease
+      pointer.y += (target.y-pointer.y)*ease
+      pointer.strength += (target.strength-pointer.strength)*ease
+      nodes = render({time, intro:Math.max(0,1-time)**3, pointer, records, activeId, hoverId})
+      schedule()
     }
 
     function resize() {
@@ -99,14 +91,12 @@ export function Terrain({records, activeId, onSelect, paused}) {
       visible = entry.isIntersecting
       if (visible) schedule()
     })
-    wake.current = schedule
     visibility.observe(surface)
     size.observe(surface)
     surface.addEventListener('pointermove',move)
     surface.addEventListener('pointerleave',leave)
     surface.addEventListener('click',click)
     return () => {
-      wake.current = null
       size.disconnect()
       visibility.disconnect()
       cancelAnimationFrame(frame)

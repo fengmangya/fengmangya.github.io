@@ -77,7 +77,7 @@ test("malformed data, unsafe links, oversized icons and duplicate IDs are reject
   const { get, post } = await fixture(t);
   const state = await get();
   const invalid = [
-    { url: "javascript:alert(1)" }, { url: "" }, { url: "https://example@example.org" },
+    { url: "javascript:alert(1)" }, { url: null }, { url: "https://example@example.org" },
     { date: "2026-02-29" }, { icon: "data:image/svg+xml;base64,ZXZpbA==" }, { name: " " },
     { icon: "data:image/png;base64," + Buffer.alloc(205000).toString("base64") },
     { kind: "other" }, { id: "../demo" }, { awarded: "false" }, { privateNotes: "secret" },

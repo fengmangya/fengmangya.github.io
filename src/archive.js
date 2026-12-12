@@ -1,3 +1,5 @@
+import { readBrowser, writeBrowser } from './browserStore'
+
 export const owner = import.meta.env.DEV && ['localhost','127.0.0.1'].includes(location.hostname) && !new URLSearchParams(location.search).has('public')
 export const repo = 'https://github.com/fengmangya/trace-archive'
 export const site = 'https://fengmangya.github.io/trace-archive/'
@@ -19,13 +21,17 @@ export function webUrl(raw) {
   } catch { return null }
 }
 
+let publishedBase
 export async function requestArchive(update) {
+  if (!owner && update) return writeBrowser(publishedBase, update)
   const response = await fetch(owner ? '/__archive' : import.meta.env.DEV ? './docs/records.json' : './records.json', update ? {
     method:'POST', headers: {'Content-Type':'application/json','X-Trace':'1'}, body:JSON.stringify(update)
   } : {cache:'no-store'})
   const value = await response.json().catch(() => null)
   if (!response.ok || !value) throw new Error(value?.error || '档案读取失败，请刷新后重试')
-  return owner ? value : {published:value, drafts:[]}
+  if (owner) return value
+  publishedBase = value
+  return readBrowser(value)
 }
 
 export async function readIcon(file) {

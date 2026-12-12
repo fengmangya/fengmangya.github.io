@@ -1,0 +1,88 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readBrowser, writeBrowser} from '../src/browserStore.js'
+
+const a = {id:'a',name:'比赛',date:'2026-02-01'}
+const b = {id:'b',name:'第二项'}
+const c = {id:'c',name:'其他项目'}
+const edit = {...a,name:'本机修改'}
+const remote = {...a,name:'另一处的修改'}
+
+function memory() {
+  const store = {
+    raw:null,
+    getItem() { return this.raw },
+    setItem(_,value) { this.raw = value },
+    read(base) { return readBrowser(base,store) },
+    write(base,state,patch) { return writeBrowser(base,{...state,...patch},store) },
+  }
+  return store
+}
+
+test('keeps only changed items locally and leaves private drafts out of publication', () => {
+  const store = memory()
+  const base = [a,b]
+  const drafts = store.write(base,store.read(base),{drafts:[edit]})
+  assert.equal(drafts.pending,false)
+  assert.deepEqual(drafts.changes,[])
+  const state = store.write(base,drafts,{published:[edit,b,c]})
+  assert.deepEqual(state.changes,[{before:a,after:edit},{before:null,after:c}])
+  assert.equal(store.raw.includes(b.name),false)
+  assert.deepEqual(store.read(base),state)
+  const acknowledged = store.read([edit,c])
+  assert.deepEqual(acknowledged.drafts,[edit])
+  assert.equal(acknowledged.pending,false)
+  assert.deepEqual(store.read([remote,b]).published,[remote,b])
+})
+
+test('preserves the common ancestor across concurrent remote edits and subsequent local writes', () => {
+  const store = memory()
+  store.write([a,b],store.read([a,b]),{published:[edit]})
+  const base = [remote,{...b,name:'远程版本'},c]
+  const state = store.read(base)
+  assert.deepEqual(state.published,[edit,c])
+  const later = {...edit,date:'2026-11-09'}
+  const next = store.write(base,state,{published:[later,c]})
+  assert.deepEqual(next.changes,[{before:a,after:later},{before:b,after:null}])
+  const synced = store.read([{date:later.date,id:later.id,name:later.name},c])
+  assert.equal(synced.pending,false)
+  assert.deepEqual(store.read([remote,b,c]).published,[remote,b,c])
+})
+
+test('cancelling a pending addition, deletion or edit leaves no changes', () => {
+  const store = memory()
+  const base = [a,b]
+  const next = store.write(base,store.read(base),{published:[edit,c]})
+  assert.equal(next.pending,true)
+  assert.deepEqual(store.write(base,next,{published:base}).changes,[])
+})
+
+test('retains a null ancestor when another writer adds a different record with the same ID', () => {
+  const store = memory()
+  store.write([],store.read([]),{published:[a]})
+  const next = store.write([remote],store.read([remote]),{published:[edit]})
+  assert.deepEqual(next.changes,[{before:null,after:edit}])
+  assert.deepEqual(store.write([remote],next,{published:[]}).published,[remote])
+})
+
+test('outdated tabs and stale server revisions cannot overwrite newer records', () => {
+  const store = memory()
+  const first = store.read([a])
+  const second = store.write([a],first,{drafts:[b]})
+  assert.throws(()=>store.write([a],first,{published:[]}),/刷新/)
+  assert.throws(()=>store.write([a,c],second,{published:[edit]}),/刷新/)
+  assert.deepEqual(store.read([a]),second)
+  assert.deepEqual(store.read([{date:a.date,name:a.name,id:a.id}]),second)
+})
+
+test('storage errors, malformed data and duplicate IDs never discard the previous state', () => {
+  const store = memory()
+  const state = store.read([a])
+  assert.throws(()=>store.write([a],state,{published:[a,edit]}),/格式/)
+  store.setItem = () => { throw new Error('full') }
+  assert.throws(()=>store.write([a],state,{drafts:[edit]}),/保存失败/)
+  assert.deepEqual(store.read([a]),state)
+  store.raw = 'bad json'
+  assert.throws(()=>store.read([a]),/格式/)
+  assert.equal(store.raw,'bad json')
+})

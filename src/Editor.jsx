@@ -43,7 +43,7 @@ function RecordSummary({record,notify}) {
   </div>
 }
 
-export function Editor({initial, mode, close, save, busy, notify, message, hasPublished, draft, demo}) {
+export function Editor({initial, mode, close, save, busy, notify, message, hasPublished, draft, demo, creating}) {
   const dialog = useRef()
   const [stage,setStage] = useState(mode)
   const [record,setRecord] = useState(initial)
@@ -52,12 +52,12 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
   const [prior,setPrior] = useState(mode)
   const update = patch=>setRecord(r=>({...r,...patch}))
   const dirty = JSON.stringify(record)!==JSON.stringify(initial)
-  const isNew = mode==='edit' && !draft
   const isEdit = stage==='edit'
   const official = useOfficialIcon(owner && isEdit ? cleaned() : {url:'',icon:''})
   const changeStage = next => { setError(''); setStage(next) }
   const cancel = () => {
     if (busy) return
+    if(stage==='delete' && prior==='delete') return close()
     if(stage==='discard' || stage==='delete') return changeStage(prior)
     if (dirty) {setPrior(stage); changeStage('discard')} else close()
   }
@@ -83,12 +83,13 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
     data.icon = official.icon
     if (preview && !data.name) return setError('请填写名称')
     if (preview && !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return setError('请选择日期')
-    if ((data.url || preview) && !webUrl(data.url)) return setError('请填写有效的官网网址，例如 https://www.hiascend.com')
+    if (data.url && !webUrl(data.url)) return setError('请填写有效的官网网址，例如 https://www.hiascend.com')
     if(!preview) return save(data,'draft')
+    if (!owner) return save(data,'publish')
     setRecord(data)
     changeStage('preview')
   }
-  const title = {edit: isNew?'新增记录':draft?'编辑草稿':'编辑记录',detail:demo?'示例记录':draft?'草稿详情':'记录详情',preview:'发布预览',delete:draft?'删除草稿':'删除记录',discard:'放弃修改？'}[stage]
+  const title = {edit: creating?'新增项目':draft?'编辑草稿':'编辑项目',detail:demo?'示例项目':draft?'草稿详情':'项目详情',preview:'发布预览',delete:draft?'删除草稿':demo?'删除示例项目':'删除项目',discard:'放弃修改？'}[stage]
   return <dialog ref={dialog} aria-labelledby="drawerTitle" onCancel={e=>{e.preventDefault();cancel()}} onClick={e=>{if(e.target===e.currentTarget)cancel()}}>
     <form className="drawer" onSubmit={e=>{e.preventDefault();if(isEdit)submit(true)}} noValidate>
       <header><h2 id="drawerTitle" tabIndex={-1}>{title}</h2>
@@ -106,30 +107,31 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
           </div>
           {record.result && <label className="check"><input type="checkbox" checked={record.awarded} onChange={e=>update({awarded:e.target.checked})}/>计入获奖次数</label>}
           <label>项目与分工<textarea value={record.description} maxLength={10000} onChange={e=>update({description:e.target.value})} placeholder="做了什么？团队如何分工？"/></label>
-          <label>官网链接<span className="inputWrap"><LinkSimple/><input type="url" placeholder="https://" value={record.url} maxLength={4096} onBlur={()=>update({url:cleaned().url})} onChange={e=>{
+          <label>官网链接<span className="inputWrap"><LinkSimple/><input type="url" placeholder="https://（选填）" value={record.url} maxLength={4096} onBlur={()=>update({url:cleaned().url})} onChange={e=>{
             const url=e.target.value
             const prev=webUrl(record.url)
             update(prev && prev.hostname!==webUrl(url)?.hostname ? {url,icon:''} : {url})
-          }} required/></span></label>
+          }}/></span></label>
           <IconField record={cleaned()} official={official} update={update} notify={notify} loading={loading} setLoading={setLoading}/>
         </> : stage==='discard'?<p>关闭后，本次未保存的修改将丢失。</p> : stage==='delete' ?
-          <p>确定删除「{record.name||'未命名草稿'}」吗？{draft ? (hasPublished?'公开版本将保留。':'此操作无法撤销。'):'公开网页也会同步移除这条记录。'}</p>
+          <p>确定删除「{record.name||'未命名草稿'}」吗？{demo?'仅从这个浏览器移除，可在列表下方恢复示例。':draft ? (hasPublished?'公开版本将保留。':'此操作无法撤销。'):owner?'公开网页也会同步移除这个项目。':'仅从当前浏览器移除。发布到 GitHub 后才会更新公开页面。'}</p>
           : <>
             <RecordSummary record={record} notify={notify}/>
             {stage==='preview' && <p className="note">确认后，这条记录将提交到公开的 GitHub 仓库，并显示在展示页上。</p>}
-            {stage==='detail' && demo && <p className="note">这是示例数据。发布第一条真实记录后，示例会自动隐藏。</p>}
+            {stage==='detail' && demo && <p className="note">这是示例数据。保存第一个项目后，示例会自动隐藏。</p>}
             {stage==='detail' && draft && hasPublished && <p className="note">这是本地修改稿，公开页面仍保留上一次发布的版本。</p>}
           </>}
       </div>
+      {!owner && isEdit && !error && !message && <div className="localHint">保存在当前浏览器，稍后可发布到 GitHub。</div>}
       {(error || message) && <div className="feedback" role="status">{message || error}</div>}
       <footer>
-        {stage==='detail' && (owner&&!demo? <>
+        {stage==='detail' && <>
           <button type="button" className="btn delete" onClick={()=>{setPrior(stage);changeStage('delete')}}><Trash/>删除</button>
-          <button type="button" className="btn solid" onClick={()=>changeStage('edit')}><PencilSimple/>编辑{draft?'草稿':'记录'}</button>
-        </> : <button type="button" className="btn" onClick={close}>关闭</button>)}
+          <button type="button" className="btn solid" onClick={()=>changeStage('edit')}><PencilSimple/>编辑{draft?'草稿':'项目'}</button>
+        </>}
         {isEdit && <>
           <button type="button" className="btn" disabled={busy||loading||official.fetching} onClick={()=>submit(false)}>存为草稿</button>
-          <button type="submit" className="btn solid" disabled={busy||loading||official.fetching}>预览并发布 <ArrowRight/></button>
+          <button type="submit" className="btn solid" disabled={busy||loading||official.fetching}>{owner?'预览并发布':creating||draft?'保存项目':'保存修改'} {owner?<ArrowRight/>:<Check/>}</button>
         </>}
         {stage==='preview' && <>
           <button type="button" className="btn" disabled={busy} onClick={()=>changeStage('edit')}><ArrowLeft/>继续编辑</button>

@@ -39,7 +39,7 @@ function validate(records, drafts = false) {
         typeof description !== "string" || description.length > 10000) fail(400, "请检查记录类型、名称、成绩和项目说明");
     if (!(drafts && date === "") && (typeof date !== "string" || !/^\d{4}-\d\d-\d\d$/.test(date) ||
         !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) fail(400, "请输入有效日期");
-    if (!(drafts && url === "") && (typeof url !== "string" || url.length > 4096 ||
+    if (url !== "" && (typeof url !== "string" || url.length > 4096 ||
         !/^https?:\/\//i.test(url) || !URL.canParse(url) || new URL(url).username || new URL(url).password)) fail(400, "请填写有效的 HTTP 或 HTTPS 官网链接");
     if (!validIcon(icon)) fail(400, "图标需要是 200 KB 以内的 PNG、JPEG 或 WebP 文件");
   }

@@ -1,0 +1,103 @@
+// GitHub Pages projects from the same account share an origin. Scope drafts to
+// this project, treating the directory URL and index.html as the same page.
+const path = (globalThis.location?.pathname || '/').replace(/\/index\.html$/, '/')
+const key = 'trace.browser.v1:' + path
+const conflict = '记录已在其他窗口或展示页更新，请刷新后再试'
+const invalid = '记录格式有误，已保留原有数据'
+
+function canonical(value) {
+  return JSON.stringify(value, (_, item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item
+    return Object.fromEntries(Object.keys(item).sort().map(k => [k,item[k]]))
+  })
+}
+
+function index(list) {
+  if (!Array.isArray(list)) throw new Error(invalid)
+  const records = new Map()
+  for (const record of list) {
+    if (typeof record?.id !== 'string' || !record.id || records.has(record.id)) throw new Error(invalid)
+    records.set(record.id, record)
+  }
+  return records
+}
+
+function merge(base, changes, drafts) {
+  const records = index(base)
+  index(drafts)
+  if (!Array.isArray(changes)) throw new Error(invalid)
+  const pending = new Map()
+  const seen = new Set()
+  for (const change of changes) {
+    const {before,after} = change || {}
+    const id = (before || after)?.id
+    if (typeof id !== 'string' || !id || seen.has(id) ||
+        (before !== null && before?.id !== id) || (after !== null && after?.id !== id)) throw new Error(invalid)
+    seen.add(id)
+    const value = canonical(after)
+    if (value === canonical(records.get(id) ?? null) || value === canonical(before)) continue
+    pending.set(id, {before,after})
+    if (after) records.set(id, after)
+    else records.delete(id)
+  }
+  const active = [...pending.values()]
+  // The revision is an in-memory comparison token, never persisted. Include the
+  // base as well, so stale forms cannot turn new remote rows into deletions.
+  return {
+    published: [...records.values()], drafts, changes: active, pending: active.length > 0,
+    revision: canonical([base,active,drafts]),
+  }
+}
+
+function load(base, storage) {
+  let raw
+  try {
+    storage ??= globalThis.localStorage
+    raw = storage.getItem(key)
+  } catch { throw new Error('无法读取本机记录，请允许浏览器使用本地存储') }
+  let data
+  try {
+    data = raw == null ? {changes:[],drafts:[]} : JSON.parse(raw)
+  } catch { throw new Error(invalid) }
+  const state = merge(base, data?.changes, data?.drafts)
+  return {storage,raw,state,pruned:state.changes.length !== data.changes.length}
+}
+
+function persist({storage,raw}, {changes,drafts}) {
+  const value = JSON.stringify({changes,drafts})
+  try {
+    if (storage.getItem(key) !== raw) throw new Error(conflict)
+    storage.setItem(key, value)
+    if (storage.getItem(key) !== value) throw new Error(conflict)
+  } catch (error) {
+    if (error?.message === conflict) throw error
+    throw new Error('浏览器保存失败，请检查存储权限和剩余空间，或缩小图标后重试')
+  }
+}
+
+export function readBrowser(publishedBase, storage) {
+  const snapshot = load(publishedBase, storage)
+  // Persist acknowledgements so later remote edits cannot resurrect an old override.
+  if (snapshot.pruned) persist(snapshot, snapshot.state)
+  return snapshot.state
+}
+
+export function writeBrowser(publishedBase, update, storage) {
+  const snapshot = load(publishedBase, storage)
+  if (snapshot.state.revision !== update?.revision) throw new Error(conflict)
+  const original = index(publishedBase)
+  const desired = index(update.published)
+  for (const {before,after} of snapshot.state.changes) {
+    // An unsynced addition has a null ancestor, even if the ID now exists remotely.
+    original.set((before || after).id, before)
+  }
+  const changes = []
+  for (const id of new Set([...original.keys(), ...desired.keys()])) {
+    const before = original.get(id) ?? null
+    const after = desired.get(id) ?? null
+    if (before || after) changes.push({before,after})
+  }
+  const next = merge(publishedBase, changes, update.drafts)
+  persist(snapshot, next)
+  return next
+}
