@@ -13,3 +13,4 @@
 | `mindspore.png` | [昇思 MindSpore](https://www.mindspore.cn/) 的[网站图标](https://www.mindspore.cn/favicon.ico) | 原文件采用 PNG 编码，保留蓝色标识 |
 | `cumcm.png` | [全国大学生数学建模竞赛](https://www.mcm.edu.cn/)的[报名系统](https://cumcm.cnki.net/cumcm/Login/LoginIndex)所用的[竞赛标志](https://piccumcm.cnki.net/cumcm/images/whiteLogo.png) | 显示原图左侧的圆形彩色徽标 |
 | `ospp.svg` | [开源之夏](https://summer.ospp.ac.cn/)的[站点图标](https://summer.ospp.ac.cn/vite.svg) | 保留官方矢量图与配色 |
+| `gcc.ico` | [GCC 全球计算联盟](https://gccorg.com/)的[站点图标](https://gccorg.com/Public/home/images/favicon.ico) | 官方彩色原图，展示时衬白底 |

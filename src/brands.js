@@ -10,6 +10,7 @@ export const brands = [
   {key:'brand:mindspore', name:'MindSpore', file:'mindspore.png', domains:['mindspore.cn'], org:'mindspore-ai'},
   {key:'brand:ospp', name:'开源之夏', file:'ospp.svg', domains:['summer.ospp.ac.cn','summer-ospp.ac.cn']},
   {key:'brand:cumcm', name:'数学建模', file:'cumcm.png', domains:['mcm.edu.cn','cumcm.cnki.net']},
+  {key:'brand:gcc', name:'GCC 全球计算联盟', file:'gcc.ico', domains:['gccorg.com']},
 ]
 
 const presets = new Map(brands.map(brand=>[brand.key,brand]))

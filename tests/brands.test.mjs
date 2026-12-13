@@ -37,6 +37,18 @@ test('repository and PR URLs resolve to their organization, not the code host',(
   }
 })
 
+test('GCC links match the official icon and respect a manually selected co-host',()=>{
+  const gcc=selectedBrand('brand:gcc',null)
+  assert.equal(gcc.name,'GCC 全球计算联盟')
+  for(const link of ['gccorg.com/article/event/cat_id/345/hd_id/34.html','gccorg.com/article/345/35.html','www.gccorg.com/']) {
+    const address=new URL('https://'+link)
+    assert.equal(selectedBrand('',address),gcc)
+    assert.equal(selectedBrand('brand:vllm',address).name,'vLLM')
+  }
+  assert.equal(matchBrand(new URL('https://gccorg.com.example.org/')),undefined)
+  assert.equal(matchBrand(new URL('https://gcc.gnu.org/')),undefined)
+})
+
 test('manual choices and uploads override inference until cleared',()=>{
   const link=new URL('https://github.com/vllm-project/vllm-ascend/pull/5')
   assert.equal(selectedBrand('brand:ascend',link).name,'昇腾')

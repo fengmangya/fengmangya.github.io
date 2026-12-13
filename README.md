@@ -21,7 +21,7 @@
 
 ## 选择社区图标
 
-在「新增项目」或编辑面板里，链接下方可以直接点选 **昇腾、SGLang、vLLM**。展开「更多图标」可以选择 PyTorch、Hugging Face、DeepSeek、MindSpore、开源之夏和数学建模。没有链接也可以选择图标。
+在「新增项目」或编辑面板里，链接下方可以直接点选 **昇腾、SGLang、vLLM**。展开「更多图标」可以选择 PyTorch、Hugging Face、DeepSeek、MindSpore、开源之夏、数学建模和 GCC 全球计算联盟。没有链接也可以选择图标。
 
 粘贴已收录的官网、GitHub 组织、仓库或 PR 链接会自动匹配对应社区。手选或上传的图标优先，修改链接也会保留。比如 `vllm-project/vllm-ascend` 默认显示 vLLM，可以手动改成昇腾。点「恢复自动匹配」可以重新跟随链接。暂未收录的 GitHub 组织可手选或上传图标。
 

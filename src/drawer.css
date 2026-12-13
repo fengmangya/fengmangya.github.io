@@ -1,4 +1,5 @@
 .brand img[src$="/cumcm.png"] {object-fit:cover;object-position:left center;width:auto;aspect-ratio:1}
+.brand img[src$="/gcc.ico"] {background:white;border-radius:18%;width:auto;aspect-ratio:1;padding:5%}
 .brand img:is([src$="/vllm.png"],[src$="/pytorch.jpg"],[src$="/deepseek.png"]) {border-radius:18%;aspect-ratio:1;width:auto;max-width:100%}
 body:has(dialog[open]) {overflow:hidden}
 dialog {color:inherit;width:clamp(525px,43.3vw,825px);height:100dvh;max-width:100%;max-height:100dvh;border:0;border-left:1px solid #484848;padding:0;background:#0b0b0c;margin:0 0 0 auto;overflow:hidden;--pad:clamp(30px,2.9vw,58px);--h:clamp(44px,min(5.8dvh,3.65vw),65px);--fs:clamp(16px,min(2.2dvh,1.49vw),24px);--icon:1.32em}
@@ -49,6 +50,7 @@ dialog::backdrop {background:#0007}
 .iconChoices button:hover {border-color:#aaa;background:#171717}
 .iconChoices button[aria-pressed=true] {border-color:white;background:#212122;color:white}
 .iconChoices .brand {width:1.95em;height:1.95em}
+.iconChoices button:last-child:nth-child(3n+1) {grid-column:1/-1;flex-direction:row;height:calc(var(--h) + 5px);gap:.62em}
 .iconChoices svg {position:absolute;top:.35em;right:.35em;width:.84em;height:.84em}
 .iconStatus {color:#aaa;font-size:.76em;min-height:2.1em;gap:.55em}
 .iconStatus .brand {width:1.65em;height:1.65em}
