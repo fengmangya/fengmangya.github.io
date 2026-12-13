@@ -3,7 +3,7 @@ import { currentDay } from './categories'
 
 export const owner = import.meta.env.DEV && ['localhost','127.0.0.1'].includes(location.hostname) && !new URLSearchParams(location.search).has('public')
 export const profile = 'https://github.com/fengmangya?tab=repositories'
-export const site = 'https://fengmangya.github.io/trace-archive/'
+export const site = 'https://fengmangya.github.io/'
 export function newRecord(kind='contest') {
   return {id: crypto.randomUUID(), kind, name:'', date:currentDay(), endDate:'', status:'', result:'', awarded:false, description:'', url:'', icon:''}
 }

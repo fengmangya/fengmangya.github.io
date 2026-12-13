@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readBrowser, writeBrowser} from '../src/browserStore.js'
+import {browserStorageKey, readBrowser, writeBrowser} from '../src/browserStore.js'
 
 const a = {id:'a',name:'比赛',date:'2026-02-01'}
 const b = {id:'b',name:'第二项'}
@@ -18,6 +18,16 @@ function memory() {
   }
   return store
 }
+
+test('the personal homepage and its old project URL use the original browser storage key', () => {
+  const site='https://fengmangya.github.io'
+  for (const path of ['/','/index.html?v=1','/trace-archive','/trace-archive/','/trace-archive/index.html#review']) {
+    assert.equal(browserStorageKey(new URL(path,site)),'trace.browser.v1:/trace-archive/')
+  }
+  assert.equal(browserStorageKey(new URL('/other/index.html',site)),'trace.browser.v1:/other/')
+  assert.equal(browserStorageKey(new URL('https://other.github.io/')),'trace.browser.v1:/')
+  assert.equal(browserStorageKey(new URL('http://127.0.0.1:4173/?public')),'trace.browser.v1:/')
+})
 
 test('keeps only changed items locally and leaves private drafts out of publication', () => {
   const store = memory()

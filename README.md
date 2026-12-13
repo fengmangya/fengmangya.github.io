@@ -1,7 +1,7 @@
-<a href="https://fengmangya.github.io/trace-archive/"><img src="assets/trace-mountain.gif" alt="TRACE 黑白粒子山脉" width="100%"></a>
+<a href="https://fengmangya.github.io/"><img src="assets/trace-mountain.gif" alt="TRACE 黑白粒子山脉" width="100%"></a>
 
 <p align="center">
-  <a href="https://fengmangya.github.io/trace-archive/"><strong>Explore My Journey ↗</strong></a>
+  <a href="https://fengmangya.github.io/"><strong>Explore My Journey ↗</strong></a>
 </p>
 
 Here is 枫芒，一只对技术永远保持好奇与热爱的小白。喜欢人工智能，喜欢开源，享受从一无所知到恍然大悟的过程。喜欢探索模型背后的原理，喜欢钻研代码底层的细节，也喜欢和一群有趣的人，一起做些有意思的事情。

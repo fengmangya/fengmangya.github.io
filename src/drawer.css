@@ -13,7 +13,8 @@ dialog::backdrop {background:#0007}
 .drawer .close {font-size:1.5em;margin-right:-.2em}
 .drawer .close svg {width:1.1em;height:1.1em}
 .drawerBody {display:flex;flex:1 1 auto;flex-direction:column;overflow-y:auto;gap:clamp(14px,2.45dvh,33px);padding:clamp(20px,3dvh,40px) var(--pad);margin:0 calc(-1 * var(--pad));overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#454545 transparent}
-.drawerBody>* {flex-shrink:0}
+.editorFields {display:contents}
+.drawerBody>*,.editorFields>* {flex-shrink:0}
 .segmented {display:flex;border-radius:5px;border:1px solid #777;height:var(--h);overflow:hidden}
 .segmented button {flex:1;font-weight:550;color:#c2c2c2;white-space:nowrap;min-width:0;font-size:.9em}
 .segmented button:nth-child(2) {flex:1.6}
@@ -28,7 +29,8 @@ dialog::backdrop {background:#0007}
 .segmented button:focus-visible {outline-color:#888;outline-offset:-4px}
 .drawer label:not(.fileBtn) {display:flex;flex-direction:column;gap:.48em;font-weight:550;font-size:.93em;min-width:0}
 .drawer input:not([type=checkbox],[type=file]),.drawer textarea {display:block;border:1px solid #777;width:100%;min-width:0;background:transparent;color:#f7f7f7;border-radius:5px;padding:0 .8em;height:var(--h);font-weight:400;font-size:1.07em}
-.drawer textarea {padding:.62em .8em;line-height:1.5;min-height:clamp(96px,12dvh,150px);resize:vertical}
+.descriptionField {flex:1 0 auto}
+.drawer textarea {flex:1 0 auto;height:auto;min-height:clamp(200px,42dvh,520px);padding:.75em .9em;line-height:1.7;resize:vertical}
 .drawer input:focus,.drawer textarea:focus {outline:none;border-color:white!important}
 .drawer .dateResult {display:grid;grid-template-columns:1.07fr 1fr;gap:1em}
 .drawer label.check {flex-direction:row;align-items:center;margin-top:-.6em;font-size:.77em;color:#c5c5c5;align-self:flex-end;cursor:pointer}
@@ -76,7 +78,24 @@ dialog::backdrop {background:#0007}
   .drawerBody {gap:clamp(13px,1.95dvh,30px);padding-block:clamp(16px,2.05dvh,30px)}
   .drawer header,.drawer footer {padding-block:clamp(18px,3.1dvh,42px)}
   .drawer label.check {margin-top:-.48em}
-  .drawer textarea {min-height:clamp(80px,10dvh,132px)}
+}
+@media (min-width:960px) {
+  dialog.editing {
+    width:clamp(940px,78vw,1500px);
+    --fs:clamp(16px,min(1.8dvh,1.34vw),21px);
+    --h:clamp(38px,min(4.8dvh,3.2vw),56px);
+    --columns:minmax(0,1fr) minmax(0,1.12fr);
+    --split:clamp(24px,2.2vw,46px);
+  }
+  .editing .drawer {display:grid;grid-template-columns:var(--columns);column-gap:var(--split);grid-template-rows:auto minmax(0,1fr) auto}
+  .editing .drawer header,.editing .drawerBody {grid-column:1/-1}
+  .editing .drawer header,.editing .drawer footer {padding-block:clamp(15px,2.25dvh,32px)}
+  .editing .drawer h2 {font-size:1.75em}
+  .editing .drawerBody {display:grid;grid-template-columns:var(--columns);grid-template-rows:minmax(0,1fr);gap:var(--split);margin:0;padding-inline:0;overflow:visible;border-bottom:1px solid #444}
+  .editorFields {display:flex;flex-direction:column;gap:clamp(10px,1.6dvh,26px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#454545 transparent;padding:2px 12px 2px 2px;margin:-2px -12px -2px -2px}
+  .editing .drawer textarea {min-height:0;flex:1 1 0;resize:none;scrollbar-width:thin;scrollbar-color:#555 transparent}
+  .editing .drawer footer {grid-area:3/2;border-top:none}
+  .editing :is(.localHint,.feedback) {grid-area:3/1;align-self:center;margin:0;padding-bottom:0}
 }
 @media(max-width:600px) {
   .segmented button {font-size:clamp(12px,3.65vw,15px)}
@@ -88,7 +107,6 @@ dialog::backdrop {background:#0007}
   .drawerBody {gap:20px}
   .drawer input[type=date]:not([type=checkbox],[type=file]) {padding:0 .4em}
   .suggestions button {min-height:34px;font-size:13px}
-  .drawer textarea {height:108px}
   .drawer .iconBtn {width:35px;height:35px}
   .drawer label:not(.fileBtn) {font-size:15px}
   .iconChoices {gap:7px}

@@ -1,7 +1,12 @@
-// GitHub Pages projects from the same account share an origin. Scope drafts to
-// this project, treating the directory URL and index.html as the same page.
-const path = (globalThis.location?.pathname || '/').replace(/\/index\.html$/, '/')
-const key = 'trace.browser.v1:' + path
+// Both GitHub Pages URLs share one origin. Keep the original key so old and
+// new tabs see the same drafts, pending changes and revision checks.
+export function browserStorageKey(location) {
+  const path = (location?.pathname || '/').replace(/\/index\.html$/, '/')
+  const homepage = location?.origin === 'https://fengmangya.github.io' &&
+    (path === '/' || path === '/trace-archive')
+  return 'trace.browser.v1:' + (homepage ? '/trace-archive/' : path)
+}
+const key = browserStorageKey(globalThis.location)
 const conflict = '记录已在其他窗口或展示页更新，请刷新后再试'
 const invalid = '记录格式有误，已保留原有数据'
 
