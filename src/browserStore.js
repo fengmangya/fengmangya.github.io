@@ -88,12 +88,16 @@ export function readBrowser(publishedBase, storage) {
   return snapshot.state
 }
 
-export function writeBrowser(publishedBase, update, storage) {
-  const snapshot = load(publishedBase, storage)
-  if (snapshot.state.revision !== update?.revision) throw new Error(conflict)
+function checkedSnapshot(base, revision, storage) {
+  const snapshot = load(base, storage)
+  if (snapshot.state.revision !== revision) throw new Error(conflict)
+  return snapshot
+}
+
+function proposedState(publishedBase, state, update) {
   const original = index(publishedBase)
   const desired = index(update.published)
-  for (const {before,after} of snapshot.state.changes) {
+  for (const {before,after} of state.changes) {
     // An unsynced addition has a null ancestor, even if the ID now exists remotely.
     original.set((before || after).id, before)
   }
@@ -103,7 +107,40 @@ export function writeBrowser(publishedBase, update, storage) {
     const after = desired.get(id) ?? null
     if (before || after) changes.push({before,after})
   }
-  const next = merge(publishedBase, changes, update.drafts)
+  return merge(publishedBase, changes, update.drafts)
+}
+
+// Online publication must leave the browser untouched until GitHub confirms it.
+export function previewBrowser(publishedBase, update, storage) {
+  const {state} = checkedSnapshot(publishedBase, update?.revision, storage)
+  return proposedState(publishedBase, state, update)
+}
+
+export function writeBrowser(publishedBase, update, storage) {
+  const snapshot = checkedSnapshot(publishedBase, update?.revision, storage)
+  const next = proposedState(publishedBase, snapshot.state, update)
   persist(snapshot, next)
+  return next
+}
+
+export function finishBrowser(base, revision, nextBase, {
+  publishedIds = [], discardIds = [], removeDraftIds = [],
+} = {}, storage) {
+  const snapshot = checkedSnapshot(base, revision, storage)
+  const remote = index(nextBase)
+  const published = new Set(publishedIds)
+  const discarded = new Set(discardIds)
+  const removedDrafts = new Set(removeDraftIds)
+  const changes = snapshot.state.changes.filter(({before,after}) => {
+    const id = (before || after).id
+    if (!published.has(id)) return !discarded.has(id)
+    // A deletion is only acknowledged if the remote record is actually gone.
+    if (canonical(remote.get(id) ?? null) !== canonical(after)) throw new Error(conflict)
+    return false
+  })
+  const drafts = snapshot.state.drafts.filter(draft => !removedDrafts.has(draft.id))
+  const next = merge(nextBase, changes, drafts)
+  if (snapshot.pruned || next.changes.length !== snapshot.state.changes.length ||
+      next.drafts.length !== snapshot.state.drafts.length) persist(snapshot, next)
   return next
 }

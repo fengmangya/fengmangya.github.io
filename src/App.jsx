@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, CaretDown, GithubLogo, MagnifyingGlass, Plus, PencilSimple, Trash, X } from '@phosphor-icons/react'
-import { Publish } from './Publish'
+import { CaretDown, GithubLogo, LockSimple, MagnifyingGlass, Plus, PencilSimple, SignOut, Trash, X } from '@phosphor-icons/react'
+import { Access, Review } from './Publish'
+import { liveRecords } from './github'
+import { applyAction, ownerView, publicView } from './online'
+import { browserStorageKey } from './browserStore'
 import { Terrain } from './Terrain'
 import { Brand } from './Brand'
 import { Editor, UrlActions } from './Editor'
-import { byDate, newRecord, owner, profile, requestArchive, site } from './archive'
+import { byDate, newRecord, pageRecords, profile } from './archive'
 import { category, currentDay, fieldsFor, ongoing, routeOf, routes, visibleTag } from './categories'
 
 const pad = n=>String(n).padStart(2,'0')
@@ -36,7 +39,7 @@ function Controls({records, drafts, tab, filter, query, search, year, pickYear})
   </div>
 }
 
-function RecordRow({record:r, detail, activate, notify, day}) {
+function RecordRow({record:r, detail, activate, notify, day, managing}) {
   const route = routeOf(r.kind)
   const tag = visibleTag(r,day)
   return <article style={{'--route':route.color}} onPointerEnter={()=>activate(r.id)} onPointerLeave={()=>activate(null)} onFocus={()=>activate(r.id)} onBlur={()=>activate(null)}>
@@ -52,16 +55,28 @@ function RecordRow({record:r, detail, activate, notify, day}) {
     </button>
     <div className="actions">
       <UrlActions record={r} notify={notify}/>
-      <div className="rowTools">
+      {managing && <div className="rowTools">
         <button type="button" className="iconBtn" aria-label={'编辑项目 '+(r.name||'未命名草稿')} title="编辑项目" onClick={()=>detail(r,'edit')}><PencilSimple/></button>
         <button type="button" className="iconBtn" aria-label={'删除项目 '+(r.name||'未命名草稿')} title="删除项目" onClick={()=>detail(r,'delete')}><Trash/></button>
-      </div>
+      </div>}
     </div>
   </article>
 }
 
+function hasPendingChanges() {
+  try {
+    const stored=localStorage.getItem(browserStorageKey(location))
+    return Boolean(stored && JSON.parse(stored)?.changes?.length)
+  } catch {return false}
+}
+
 export function App() {
   const [data,setData] = useState(null)
+  const manager=useRef(null)
+  const managing=Boolean(data?.base)
+  const [access,showAccess]=useState(false)
+  const [review,showReview]=useState(false)
+  const [legacyHint,hint]=useState(hasPendingChanges)
   const [error,setError] = useState('')
   const [tab,setTab] = useState('all')
   const [query,search] = useState('')
@@ -79,6 +94,7 @@ export function App() {
     return ()=>{clearInterval(ticker);window.removeEventListener('focus',refreshDay)}
   },[])
   function add() {
+    if(!manager.current) return
     setMessage('')
     open({initial:newRecord(routeOf(tab).id),mode:'edit',creating:true})
   }
@@ -87,10 +103,58 @@ export function App() {
     setMessage(text)
     timer.current = setTimeout(()=>setMessage(''),3400)
   },[])
+  // Render Pages immediately, then prefer the current main branch while
+  // Pages is rebuilding. Keep the last good view if the public API is limited.
   useEffect(()=>{
-    let live=true
-    requestArchive().then(response=>{if(live)setData(response)}).catch(e=>{if(live)setError(e.message)})
-    return ()=>{ live=false; clearTimeout(timer.current) }
+    if(managing) return
+    const controller=new AbortController()
+    const {signal}=controller
+    let checked=0
+    let available=false
+    function show(list,initial) {
+      if(signal.aborted || manager.current) return
+      available=true
+      setData(prev=>initial && prev ? prev : publicView(list))
+      setError('')
+    }
+    async function refresh() {
+      if(document.hidden || Date.now()-checked<90000) return
+      const initial=checked===0
+      checked=Date.now()
+      try {show(await liveRecords(signal),false)} catch {
+        if(initial || signal.aborted) return
+        try {show(await pageRecords(signal),false)} catch { /* Retain last good view. */ }
+      }
+    }
+    const snapshot=pageRecords(signal).then(list=>show(list,true))
+    Promise.allSettled([snapshot,refresh()]).then(()=>{
+      if(!available && !signal.aborted && !manager.current && !data) setError('无法读取公开记录')
+    })
+    const interval=setInterval(refresh,120000)
+    document.addEventListener('visibilitychange',refresh)
+    return ()=>{
+      controller.abort()
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange',refresh)
+    }
+  },[managing])
+  useEffect(()=>{
+    function leavePage() {
+      manager.current?.close()
+      manager.current=null
+      setData(prev=>prev?.base?publicView(prev.base):prev)
+      showAccess(false)
+      showReview(false)
+      open(null)
+      setTab('all')
+      setMessage('')
+    }
+    window.addEventListener('pagehide',leavePage)
+    return ()=>{
+      window.removeEventListener('pagehide',leavePage)
+      manager.current?.close()
+      clearTimeout(timer.current)
+    }
   },[])
 
   const records = data?.published
@@ -125,27 +189,42 @@ export function App() {
     const r = visible.find(item=>item.id===id)
     if(r) detail(r)
   },[visible,detail])
+  function enter(client) {
+    const next=ownerView(client.records)
+    manager.current=client
+    setError('')
+    showAccess(false)
+    setData(next)
+    reset()
+    notify('已进入管理模式')
+  }
+  function exit() {
+    manager.current?.close()
+    manager.current=null
+    hint(hasPendingChanges())
+    setData(publicView(data.base))
+    reset()
+    notify('已退出管理')
+  }
   async function save(r,action) {
-    if (busy) return
+    const client=manager.current
+    if (busy || !client) return
     setBusy(true)
-    const update = {published:data.published,drafts:data.drafts,revision:data.revision,sync:['retry','publish','remove'].includes(action)}
-    if (action==='publish'||action==='remove') {
-      update.published = data.published.filter(x=>x.id!==r.id)
-      if(action==='publish') update.published.unshift(r)
-    }
-    if (action!=='retry' && action!=='remove') {
-      update.drafts = data.drafts.filter(x=>x.id!==r.id)
-      if(action==='draft') update.drafts.unshift(r)
-    }
+    setMessage('')
+    clearTimeout(timer.current)
     try {
-      const result = await requestArchive(update)
+      const result=await applyAction(client,data,action,r,{fromDraft:editor?.draft})
+      if(manager.current!==client) return
+      if(!result.base) { client.close(); manager.current=null }
       setData(result)
       close()
+      showReview(false)
       reset(action==='draft'||(action==='removeDraft'&&result.drafts.length)?'draft':
         tab==='draft'?'all':action==='publish'&&tab!=='all'?category(r.kind):tab)
-      notify(result.syncError?'已保存在本机，等待同步':action==='draft'?'已保存草稿':action==='removeDraft'?'草稿已删除':
-        owner?'已同步至 GitHub，展示页稍后更新':action==='remove'?'已从当前浏览器删除':'项目已保存到当前浏览器')
-    } catch(err) { notify(err.message) }
+      const removedLocal=action==='remove'&&!data.base.some(row=>row.id===r.id)
+      notify(result.warning || (action==='draft'?'已保存到当前浏览器的草稿':action==='removeDraft'?'草稿已删除':
+        action==='discard'||removedLocal?'已放弃所选改动':action==='remove'?'已从公开主页删除':'已发布到 GitHub，访客刷新后可见'))
+    } catch(err) {if(manager.current===client) setMessage(err.message)}
     finally {setBusy(false)}
   }
   const counts = records ? [records.length,records.filter(r=>ongoing(r,day)).length,records.filter(r=>r.awarded&&fieldsFor(r).result).length] : []
@@ -154,7 +233,10 @@ export function App() {
       <button className="logo" aria-label="TRACE 首页" onClick={()=>{reset();window.scrollTo({top:0,behavior:'smooth'})}}><img src="./trace.png" alt=""/>TRACE</button>
       <div className="mastActions">
         <a href={profile} target="_blank" rel="noreferrer" className="repo" aria-label="枫芒的 GitHub 仓库列表" title="查看我的全部仓库"><GithubLogo weight="fill"/><span>GitHub</span></a>
-        <button className="add solid" disabled={!data||busy} onClick={add}><Plus/>新增项目</button>
+        {managing ? <>
+          <button type="button" className="signOut" disabled={busy} title="退出管理" aria-label="退出管理" onClick={exit}><SignOut/><span>退出管理</span></button>
+          <button className="add solid" disabled={busy} onClick={add}><Plus/>新增项目</button>
+        </>:<button className="add manage" onClick={()=>showAccess(true)}><LockSimple/>管理</button>}
       </div>
     </header>
     <main>
@@ -168,20 +250,21 @@ export function App() {
       </section>
       <section className="archive" aria-label="个人记录">
         {error?<div className="empty">{error}<button onClick={()=>location.reload()}>重新加载</button></div>:data && <>
-          {owner && data.pending && <div className="pending"><span>{data.syncError || '本机有尚未同步的公开记录'}</span><button disabled={busy} onClick={()=>save(null,'retry')}>{busy?'同步中…':'重试同步'}</button></div>}
-          <Publish data={data} setData={setData} notify={notify}/>
+          {managing && data.pending && <div className="pending"><span>此浏览器有 {data.changes.length} 项旧改动待发布</span>
+            <button onClick={()=>{setMessage('');showReview(true)}}>核对并发布</button></div>}
+          {!managing && legacyHint && <div className="pending"><span>此浏览器有待核对的改动</span>
+            <button onClick={()=>showAccess(true)}>进入管理查看</button></div>}
           <Controls records={records} drafts={drafts} tab={tab} filter={value=>{if(tab==='draft'||value==='draft')reset(value);else setTab(value)}} year={year} pickYear={pickYear} query={query} search={search}/>
-          {visible.map(record=><RecordRow key={record.id} record={record} detail={detail} activate={activate} notify={notify} day={day}/>)}
+          {visible.map(record=><RecordRow key={record.id} record={record} detail={detail} activate={activate} notify={notify} day={day} managing={managing}/>)}
           {!visible.length && (query||year ? <div className="empty">没有符合条件的记录<button onClick={()=>reset(tab)}>清除筛选</button></div> :
-            <div className="empty firstRecord"><button onClick={add}><Plus/>添加{tab==='all'?'第一条记录':routeOf(tab).label}</button></div>)}
-          {owner && <footer className="ownerLinks">
-            <span>本机管理模式</span>
-            <a href={site} target="_blank" rel="noreferrer">公开展示页 <ArrowUpRight/></a>
-          </footer>}
+            managing?<div className="empty firstRecord"><button onClick={add}><Plus/>添加{tab==='all'?'第一条记录':routeOf(tab).label}</button></div>:
+              <div className="empty">{tab==='all'?'还没有公开记录':'这个分类还没有公开记录'}</div>)}
         </>}
       </section>
     </main>
-    {editor && <Editor {...editor} hasPublished={data.published.some(r=>r.id===editor.initial.id)} close={close} busy={busy} notify={notify} message={message} save={save}/>}
-    {!editor && message && <div className="toast" role="status">{message}</div>}
+    {access && <Access close={()=>showAccess(false)} enter={enter}/>}
+    {review && managing && <Review data={data} busy={busy} save={save} message={message} close={()=>{setMessage('');showReview(false)}}/>}
+    {editor && <Editor {...editor} managing={managing} hasPublished={data.base?.some(r=>r.id===editor.initial.id)} close={close} busy={busy} notify={notify} message={message} save={save}/>}
+    {!editor && !access && !review && message && <div className="toast" role="status">{message}</div>}
   </>
 }

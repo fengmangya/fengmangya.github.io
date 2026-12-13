@@ -1,9 +1,7 @@
-import { readBrowser, writeBrowser } from './browserStore'
 import { currentDay } from './categories'
+import { validatePublic } from './changes'
 
-export const owner = import.meta.env.DEV && ['localhost','127.0.0.1'].includes(location.hostname) && !new URLSearchParams(location.search).has('public')
 export const profile = 'https://github.com/fengmangya?tab=repositories'
-export const site = 'https://fengmangya.github.io/'
 export function newRecord(kind='contest') {
   return {id: crypto.randomUUID(), kind, name:'', date:currentDay(), endDate:'', status:'', result:'', awarded:false, description:'', url:'', icon:''}
 }
@@ -16,17 +14,11 @@ export function webUrl(raw) {
   } catch { return null }
 }
 
-let publishedBase
-export async function requestArchive(update) {
-  if (!owner && update) return writeBrowser(publishedBase, update)
-  const response = await fetch(owner ? '/__archive' : import.meta.env.DEV ? './docs/records.json' : './records.json', update ? {
-    method:'POST', headers: {'Content-Type':'application/json','X-Trace':'1'}, body:JSON.stringify(update)
-  } : {cache:'no-store'})
-  const value = await response.json().catch(() => null)
-  if (!response.ok || !value) throw new Error(value?.error || '档案读取失败，请刷新后重试')
-  if (owner) return value
-  publishedBase = value
-  return readBrowser(value)
+export async function pageRecords(signal) {
+  const path=import.meta.env.DEV ? './docs/records.json' : './records.json'
+  const response=await fetch(path+'?v='+Math.floor(Date.now()/60000), {signal,cache:'no-store'})
+  if (!response.ok) throw new Error('档案读取失败，请刷新后重试')
+  return validatePublic(await response.json())
 }
 
 export async function readIcon(file) {

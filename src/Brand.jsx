@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowCounterClockwise, CaretDown, Check, GitPullRequest, GlobeHemisphereEast, Image } from '@phosphor-icons/react'
-import { owner, readIcon, webUrl } from './archive'
+import { readIcon, webUrl } from './archive'
 import { brands, isCodeHost, matchBrand, selectedBrand } from './brands'
 
 // Link a repository to its community. A hosting platform's own favicon
@@ -8,7 +8,7 @@ import { brands, isCodeHost, matchBrand, selectedBrand } from './brands'
 export function useOfficialIcon(record) {
   const [found,setFound] = useState({})
   const address = webUrl(record.url)
-  const url = owner && address && !record.icon && !isCodeHost(address) && !matchBrand(address)
+  const url = import.meta.env.DEV && address && !record.icon && !isCodeHost(address) && !matchBrand(address)
     ? address.origin + address.pathname : ''
   useEffect(()=>{
     if(!url) return
@@ -34,7 +34,7 @@ export function Brand({record,report}) {
   const [failed,setFailed]=useState('')
   const address=webUrl(record.url)
   const selected=selectedBrand(record.icon,address)
-  const favicon= !owner && !isCodeHost(address) && address?.protocol==='https:' && !address.port && /\.[a-z]{2,}$/.test(address.hostname)
+  const favicon= !import.meta.env.DEV && !isCodeHost(address) && address?.protocol==='https:' && !address.port && /\.[a-z]{2,}$/.test(address.hostname)
     ? address.origin+'/favicon.ico' : ''
   const source = selected ? './brands/'+selected.file : record.icon?.startsWith('data:image/') ? record.icon : favicon
   const Placeholder = record.kind==='pr' ? GitPullRequest : GlobeHemisphereEast
@@ -69,7 +69,7 @@ export function IconField({record, official, update, notify, loading, setLoading
   else if (isCodeHost(address)) status='未识别到社区，请选择或上传图标'
   else if (official.failed || (match.url===record.url && !match.ok)) status='未找到图标，可选择或上传'
   else if (official.icon || (match.url===record.url && match.ok)) status='已匹配官网图标'
-  const showPreview=selected ? !options.includes(selected) : Boolean(official.icon || (!owner && address && !isCodeHost(address)))
+  const showPreview=selected ? !options.includes(selected) : Boolean(official.icon || (!import.meta.env.DEV && address && !isCodeHost(address)))
   return <div className="iconField">
     <div className="iconHeader">
       <b>社区图标</b>

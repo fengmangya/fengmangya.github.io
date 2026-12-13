@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {browserStorageKey, readBrowser, writeBrowser} from '../src/browserStore.js'
+import {browserStorageKey, finishBrowser, previewBrowser, readBrowser, writeBrowser} from '../src/browserStore.js'
 
 const a = {id:'a',name:'比赛',date:'2026-02-01'}
 const b = {id:'b',name:'第二项'}
@@ -95,4 +95,77 @@ test('storage errors, malformed data and duplicate IDs never discard the previou
   store.raw = 'bad json'
   assert.throws(()=>store.read([a]),/格式/)
   assert.equal(store.raw,'bad json')
+})
+
+test('preview calculates the same changes as a write without touching storage or input', () => {
+  const store = memory()
+  const base = [a,b]
+  const saved = store.write(base,store.read(base),{published:[edit,b],drafts:[c]})
+  const update = {...saved,published:[remote,c],drafts:[]}
+  const original = structuredClone(update)
+  const raw = store.raw
+  const preview = previewBrowser(base,update,{getItem:()=>raw,setItem:assert.fail})
+  assert.deepEqual(update,original)
+  assert.deepEqual(store.read(base),saved)
+  assert.deepEqual(preview.changes,[
+    {before:a,after:remote},{before:b,after:null},{before:null,after:c},
+  ])
+  assert.deepEqual(preview,store.write(base,saved,update))
+})
+
+test('finishing one publish preserves unrelated local changes, their ancestors and private drafts', () => {
+  const store = memory()
+  const base = [a,b]
+  const saved = store.write(base,store.read(base),{published:[edit,c],drafts:[edit,b,c]})
+  const nextBase = [{...edit,status:'',endDate:''},{...b,name:'他处已修改'}]
+  const state = finishBrowser(base,saved.revision,nextBase,{publishedIds:['a'],removeDraftIds:['c']},store)
+  assert.deepEqual(state.changes,[{before:b,after:null},{before:null,after:c}])
+  assert.deepEqual(state.published,[nextBase[0],c])
+  assert.deepEqual(state.drafts,[edit,b])
+  assert.deepEqual(store.read(nextBase),state)
+})
+
+test('publishing a deletion requires the record to be gone and never deletes its private draft', () => {
+  const store = memory()
+  const saved = store.write([a],store.read([a]),{published:[],drafts:[edit]})
+  const publish = next => finishBrowser([a],saved.revision,next,{publishedIds:['a']},store)
+  assert.throws(()=>publish([remote]),/刷新/)
+  assert.deepEqual(store.read([a]),saved)
+  const done = publish([c])
+  assert.deepEqual(done.drafts,[edit])
+  assert.deepEqual(done.published,[c])
+  assert.equal(done.pending,false)
+  assert.deepEqual(store.read([a,c]).published,[a,c])
+})
+
+test('mismatched acknowledgements are atomic, explicit discards affect only the chosen items', () => {
+  const store = memory()
+  const saved = store.write([a],store.read([a]),{published:[edit,c],drafts:[b]})
+  const finish = options => finishBrowser([a],saved.revision,[remote],options,store)
+  assert.throws(()=>finish({publishedIds:['a'],discardIds:['c'],removeDraftIds:['b']}),/刷新/)
+  assert.deepEqual(store.read([a]),saved)
+  const done = finish({discardIds:['a']})
+  assert.deepEqual(done.published,[remote,c])
+  assert.deepEqual(done.changes,[{before:null,after:c}])
+  assert.deepEqual(done.drafts,[b])
+  assert.deepEqual(store.read([remote]),done)
+})
+
+test('already applied changes stay acknowledged when a later remote edit arrives', () => {
+  const store = memory()
+  const saved = store.write([a],store.read([a]),{published:[edit]})
+  const applied = finishBrowser([a],saved.revision,[edit],{publishedIds:['a']},store)
+  assert.equal(applied.pending,false)
+  const again = finishBrowser([edit],applied.revision,[edit],{publishedIds:['a']},store)
+  assert.deepEqual(again,applied)
+  assert.deepEqual(store.read([remote]).published,[remote])
+})
+
+test('a stale tab cannot preview or acknowledge a write over a newer draft', () => {
+  const store = memory()
+  const saved = store.write([a],store.read([a]),{published:[edit]})
+  const other = store.write([a],saved,{drafts:[remote]})
+  assert.throws(()=>previewBrowser([a],saved,store),/刷新/)
+  assert.throws(()=>finishBrowser([a],saved.revision,[edit],{publishedIds:['a'],removeDraftIds:['a']},store),/刷新/)
+  assert.deepEqual(store.read([a]),other)
 })

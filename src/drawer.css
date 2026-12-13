@@ -74,6 +74,20 @@ dialog::backdrop {background:#0007}
 .summary .iconBtn {font-size:1em;width:2em;height:2em}
 .note,.feedback {line-height:1.6;color:#c7c7c7;font-size:.87em}
 .feedback {padding:.55em;background:#252525;color:#fff;margin-bottom:.75em}
+.access .identity,.setupLink {display:inline-flex;align-items:center;gap:.5em}
+.access .identity {font-family:var(--mono);font-size:.9em;letter-spacing:.02em;color:#ddd}
+.access .identity svg,.setupLink svg {width:1.18em;height:1.18em}
+.access .note {line-height:1.8}
+.access form {display:grid;gap:1em;margin-block:.5em}
+.access form input {letter-spacing:.04em}
+.access .feedback {margin:0}
+.access .setup {border-top:1px solid var(--line);padding-top:1.3em}
+.setup h3 {font-size:.95em}
+.setup ol {padding-left:1.45em}
+.setup li {margin-block:.65em;padding-left:.3em}
+.setup strong {font-weight:600;color:#f0f0f0}
+.setupLink {color:white;text-decoration:underline;text-underline-offset:.28em}
+.setupLink:hover {color:#bbb}
 @media (min-width:601px) {
   .drawerBody {gap:clamp(13px,1.95dvh,30px);padding-block:clamp(16px,2.05dvh,30px)}
   .drawer header,.drawer footer {padding-block:clamp(18px,3.1dvh,42px)}

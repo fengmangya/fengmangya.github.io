@@ -32,6 +32,11 @@ svg {flex-shrink:0;width:var(--icon);height:var(--icon)}
 .add svg,.repo svg {width:1.16em;height:1.16em}
 .repo {font-weight:600;padding:0;gap:.55em}
 .repo:hover {color:#aaa}
+.manage {border:1px solid #666;color:#eee}
+.manage:hover {border-color:#eee;background:#161616}
+.signOut {font-size:clamp(14px,1.15vw,21px);color:#bbb;gap:.4em}
+.signOut:hover {color:white}
+.signOut svg {width:1.25em;height:1.25em}
 .hero {position:relative;height:clamp(325px,28.5vw,570px);isolation:isolate;overflow:hidden}
 .heroText {position:absolute;z-index:1;pointer-events:none;top:12.4%;left:calc(var(--gutter) + .9vw);animation:rise 1.15s cubic-bezier(.17,.8,.2,1) both}
 .kicker {display:flex;gap:1.25em;align-items:center;font:clamp(12px,1.07vw,20px)/1.25 var(--mono);letter-spacing:.27em}
@@ -104,6 +109,7 @@ time {font:clamp(15px,1.53vw,30px)/1.2 var(--mono);color:#c3c3c3}
 .pending {padding:12px;background:#1a1a1a;color:#eee}
 .pending button {white-space:nowrap;gap:.3em;--icon:1.1em}
 .review {display:flex;gap:18px;align-items:flex-start;overflow-wrap:anywhere}
+.review input {accent-color:white;width:19px;height:19px;flex:none;cursor:pointer;margin:3px 0 0}
 .review>div {min-width:0}
 .review p {white-space:pre-wrap;color:#bbb;margin-top:8px;font-size:.85em}
 .toast {position:fixed;z-index:5;bottom:28px;left:50%;transform:translateX(-50%);background:white;color:#101010;padding:12px 18px;border-radius:5px;max-width:94%;width:max-content;box-shadow:0 5px 20px #0005}
@@ -157,6 +163,8 @@ time {font:clamp(15px,1.53vw,30px)/1.2 var(--mono);color:#c3c3c3}
   .iconBtn {width:36px;height:36px}
 }
 @media(max-width:580px){
+  .signOut span {display:none}
+  .signOut {width:26px;height:36px;font-size:17px}
   .mast {height:58px}
   .logo {font-size:19px;gap:.32em}
   .add {font-size:14px;height:32px;padding:0 .72em}

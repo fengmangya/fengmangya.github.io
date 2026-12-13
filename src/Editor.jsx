@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, LinkSimple, PencilSimple, Trash, X } from '@phosphor-icons/react'
-import { webUrl, owner } from './archive'
+import { webUrl } from './archive'
 import { currentDay, fieldsFor, routeOf, routes, visibleTag } from './categories'
 import { Brand, IconField, useOfficialIcon } from './Brand'
 
@@ -46,7 +46,7 @@ function RecordSummary({record,notify}) {
   </div>
 }
 
-export function Editor({initial, mode, close, save, busy, notify, message, hasPublished, draft, creating}) {
+export function Editor({initial, mode, close, save, busy, notify, message, hasPublished, draft, creating, managing}) {
   const dialog = useRef()
   const [stage,setStage] = useState(mode)
   const [record,setRecord] = useState(initial)
@@ -94,7 +94,6 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
     if (data.endDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.endDate)) return setError('请检查结束日期')
     if (data.url && !webUrl(data.url)) return setError('请填写有效的官网网址，例如 https://www.hiascend.com')
     if(!preview) return save(data,'draft')
-    if (!owner) return save(data,'publish')
     setRecord(data)
     changeStage('preview')
   }
@@ -135,23 +134,23 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
           </div>
           <label className="descriptionField">{route.work}<textarea value={record.description} maxLength={10000} onChange={e=>update({description:e.target.value})} placeholder="记录你做了什么（选填）"/></label>
         </> : stage==='discard'?<p>关闭后，本次未保存的修改将丢失。</p> : stage==='delete' ?
-          <p>确定删除「{record.name||'未命名草稿'}」吗？{draft ? (hasPublished?'公开版本将保留。':'此操作无法撤销。'):owner?'公开网页也会同步移除这个项目。':'仅从当前浏览器移除。发布到 GitHub 后才会更新公开页面。'}</p>
+          <p>确定删除「{record.name||'未命名草稿'}」吗？{draft ? (hasPublished?'公开版本将保留。':'此操作无法撤销。'):hasPublished?'确认后，所有访客都将看不到这条记录。':'这条记录尚未发布，只会从当前浏览器移除。'}</p>
           : <>
             <RecordSummary record={record} notify={notify}/>
             {stage==='preview' && <p className="note">确认后，这条记录将提交到公开的 GitHub 仓库，并显示在展示页上。</p>}
             {stage==='detail' && draft && hasPublished && <p className="note">这是本地修改稿，公开页面仍保留上一次发布的版本。</p>}
           </>}
       </div>
-      {!owner && isEdit && !error && !message && <div className="localHint">保存在当前浏览器，稍后可发布到 GitHub。</div>}
+      {isEdit && !error && !message && <div className="localHint">确认发布后所有人可见，草稿仅保存在当前浏览器。</div>}
       {(error || message) && <div className="feedback" role="status">{message || error}</div>}
-      <footer>
+      {managing && <footer>
         {stage==='detail' && <>
           <button type="button" className="btn delete" onClick={()=>{setPrior(stage);changeStage('delete')}}><Trash/>删除</button>
           <button type="button" className="btn solid" onClick={()=>changeStage('edit')}><PencilSimple/>编辑{draft?'草稿':'项目'}</button>
         </>}
         {isEdit && <>
           <button type="button" className="btn" disabled={busy||loading||official.fetching} onClick={()=>submit(false)}>存为草稿</button>
-          <button type="submit" className="btn solid" disabled={busy||loading||official.fetching}>{owner?'预览并发布':creating||draft?'保存项目':'保存修改'} {owner?<ArrowRight/>:<Check/>}</button>
+          <button type="submit" className="btn solid" disabled={busy||loading||official.fetching}>预览并发布 <ArrowRight/></button>
         </>}
         {stage==='preview' && <>
           <button type="button" className="btn" disabled={busy} onClick={()=>changeStage('edit')}><ArrowLeft/>继续编辑</button>
@@ -161,7 +160,7 @@ export function Editor({initial, mode, close, save, busy, notify, message, hasPu
           <button type="button" className="btn" disabled={busy} onClick={()=>changeStage(prior)}>取消</button>
           <button type="button" className="btn solid" disabled={busy} onClick={()=>stage==='discard'?close():save(record,draft?'removeDraft':'remove')}>{busy?'处理中…':stage==='discard'?'放弃修改':'确认删除'}</button>
         </>}
-      </footer>
+      </footer>}
     </form>
   </dialog>
 }
