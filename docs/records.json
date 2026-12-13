@@ -1,1 +1,106 @@
-[]
+[
+  {
+    "id": "f0885702-bbb3-4710-bf5e-79647b54989c",
+    "kind": "contest",
+    "name": "昇腾开源软件极客营 Meetup·上海 SGLang 专场",
+    "date": "2026-11-14",
+    "endDate": "",
+    "status": "",
+    "result": "个人实操",
+    "awarded": true,
+    "description": "GLM-5.2 W4A8 昇腾部署与推理性能调优\n-基于 SGLang、Docker 和 CANN，在昇腾 A3 单机 8 卡、16 个 NPU 设备上部署 GLM-5.2 W4A8 推理服务，采用 TP=16。\n-针对 128K 输入、1K 输出、90% 共享前缀负载，开展并发扫描、NEXTN 推测解码深度、prefill 分块及 NPU 多流开关对照。并发 8、开启多流后，两轮输出吞吐达到 111.96–112.11 tok/s，Mean TPOT 为 42.24–42.87 ms。\n-完成 GSM8K 前 200 题零样本精度初测，准确率 67.0%，整理部署调优报告，并向 SGLang 提交单机 W4A8 部署及压测文档 PR。PR #50448",
+    "url": "https://github.com/sgl-project/sglang",
+    "icon": ""
+  },
+  {
+    "id": "8e80714a-7c51-49c2-8a07-7d8747acf7c2",
+    "kind": "project",
+    "name": "Ascend-Hardware",
+    "date": "2026-12-12",
+    "endDate": "",
+    "status": "",
+    "result": "",
+    "awarded": false,
+    "description": "收录从 2019 年的 Atlas 800（3000）到 2026 年的 Atlas 950 SuperPoD，通过四层视图查看整机框架、CPU 与主存、NPU 模组和 AI Die 内的数据通路。",
+    "url": "https://github.com/fengmangya/Ascend-Hardware",
+    "icon": "brand:ascend"
+  },
+  {
+    "id": "dc7d425c-a2d6-4b30-b0be-83fbc0fb09cf",
+    "kind": "contest",
+    "name": "昇腾“淬火行动”旗舰峰会（上海专场）· 算子黑客松大赛",
+    "date": "2026-11-28",
+    "endDate": "2026-11-29",
+    "status": "",
+    "result": "团队第二",
+    "awarded": true,
+    "description": "基于昇腾 910B4 和 Ascend C，参与 Softmax、RMSNorm、W8A8 量化矩阵乘及多租户 LoRA 四类算子的开发与调优。\n- 通过多核并行、Tiling、UB 缓存复用及 Cube-Vector 协同计算优化算子性能，利用 msprof 开展真机性能分析，Softmax 特定输入实现 4.25× 加速。\n- 四道算子题 75/75 测试点全部通过，CANNJudge 赛事总榜第 2。",
+    "url": "https://gitcode.com/org/cann/discussions/382",
+    "icon": "brand:ascend"
+  },
+  {
+    "id": "1891d386-a28e-49d5-9fd1-7ff08be354c8",
+    "kind": "contest",
+    "name": "昇腾平台模型适配调优挑战赛｜文本生成图片专题",
+    "date": "2026-12-09",
+    "endDate": "2026-12-20",
+    "status": "参赛中",
+    "result": "",
+    "awarded": false,
+    "description": "",
+    "url": "https://competition.gitcode.com/competition/2128344276733841409/intro",
+    "icon": "brand:vllm"
+  },
+  {
+    "id": "ab4c7245-1f1c-4da5-bed1-be6f63ce0726",
+    "kind": "contest",
+    "name": "Build on SGLang",
+    "date": "2027-01-11",
+    "endDate": "2027-01-17",
+    "status": "已报名",
+    "result": "",
+    "awarded": false,
+    "description": "",
+    "url": "https://zero-to-sglang.datawhale.cc/ch/hackathon/",
+    "icon": "brand:sglang"
+  },
+  {
+    "id": "33aee077-2699-4a8d-a673-d146b141ea95",
+    "kind": "contest",
+    "name": "GLM-5.3-Flash on vLLM Ascend 推理性能挑战赛",
+    "date": "2026-12-12",
+    "endDate": "2026-12-25",
+    "status": "参赛中",
+    "result": "",
+    "awarded": false,
+    "description": "",
+    "url": "https://competition.gitcode.com/competition/2129630048986300418/intro",
+    "icon": "brand:vllm"
+  },
+  {
+    "id": "f8db028e-ae98-475d-8712-12029ff6aa19",
+    "kind": "contest",
+    "name": "vLLM Meetup·上海站",
+    "date": "2026-12-20",
+    "endDate": "",
+    "status": "已报名",
+    "result": "",
+    "awarded": false,
+    "description": "",
+    "url": "https://gccorg.com/article/event/cat_id/345/hd_id/34.html",
+    "icon": "brand:vllm"
+  },
+  {
+    "id": "26137a46-c25f-4f0d-858e-5fb698099f72",
+    "kind": "contest",
+    "name": "2026 灵衢互联技术与应用挑战赛",
+    "date": "2026-12-14",
+    "endDate": "2027-01-14",
+    "status": "已报名",
+    "result": "",
+    "awarded": false,
+    "description": "",
+    "url": "https://gccorg.com/lists/345.html",
+    "icon": ""
+  }
+]
