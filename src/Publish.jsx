@@ -4,7 +4,7 @@ import {canManage, connectOwner, site} from './github'
 import {Brand} from './Brand'
 import {routeOf,visibleTag} from './categories'
 
-const createToken='https://github.com/settings/personal-access-tokens/new?name=Feng+Mang+Homepage&target_name=fengmangya&expires_in=30&contents=write'
+const createToken='https://github.com/settings/personal-access-tokens/new?name=Feng+Mang+Homepage&target_name=fengmangya&expires_in=none&contents=write'
 
 function Panel({title, busy, close, children}) {
   const ref=useRef()
@@ -66,7 +66,7 @@ export function Access({close, enter}) {
         <section className="setup">
           <h3>首次使用</h3>
           <ol className="note">
-            <li><a className="setupLink" href={createToken} target="_blank" rel="noreferrer">在 GitHub 创建令牌 <ArrowUpRight/></a></li>
+            <li><a className="setupLink" href={createToken} target="_blank" rel="noreferrer">在 GitHub 创建令牌 <ArrowUpRight/></a>，有效期预选为 <strong>No expiration</strong>。</li>
             <li>选择 <strong>Only select repositories</strong>，只勾选 <strong>fengmangya.github.io</strong>。</li>
             <li>确认 <strong>Contents</strong> 为 <strong>Read and write</strong>，生成后将令牌粘贴到上方。请勿分享令牌。</li>
           </ol>
