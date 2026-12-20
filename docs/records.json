@@ -83,9 +83,9 @@
     "name": "vLLM Meetup·上海站",
     "date": "2026-12-20",
     "endDate": "",
-    "status": "已报名",
-    "result": "",
-    "awarded": false,
+    "status": "",
+    "result": "个人实操",
+    "awarded": true,
     "description": "",
     "url": "https://gccorg.com/article/event/cat_id/345/hd_id/34.html",
     "icon": "brand:vllm"
